@@ -7,7 +7,7 @@ together, and the dates that matter to both of you.
 There are no accounts and no feed of strangers. Two passwords, one for each of
 you, and everything either of you adds is there for the other the next time
 they open it. It runs on your own Cloudflare account, so the photos and words
-stay yours. In the browser it calls itself **For You**.
+stay yours. You can give your copy a name of your own.
 
 ![The Home page: what is waiting for your stars, the next date coming up, and the latest moments](docs/screenshots/home-desktop.png)
 
