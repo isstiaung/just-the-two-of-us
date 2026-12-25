@@ -37,6 +37,7 @@ describe("the app's name", () => {
 
   it('is what the manifest and the page title use', async () => {
     vi.stubEnv('NEXT_PUBLIC_APP_NAME', 'Our Place');
+    vi.stubEnv('NEXT_PUBLIC_APP_SHORT_NAME', '');
     vi.resetModules();
     const manifest = (await import('@/app/manifest')).default();
     expect(manifest.name).toBe('Our Place');
