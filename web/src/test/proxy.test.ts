@@ -33,4 +33,19 @@ describe('proxy', () => {
     // The plain address is left alone.
     expect((await proxy(new NextRequest('https://example.test/'))).status).toBe(200);
   });
+
+  it('asks search engines to stay away on every answer', async () => {
+    const { NextRequest } = await import('next/server');
+    const answers = [
+      await proxy(await request('/')),
+      await proxy(await request('/icons/icon-192.png')),
+      await proxy(await request('/lists')),
+      await proxy(await request('/api/me')),
+      await proxy(await request('/home', { as: 'publisher' })),
+      await proxy(new NextRequest('https://www.example.test/')),
+    ];
+    for (const res of answers) {
+      expect(res.headers.get('x-robots-tag'), String(res.status)).toBe('noindex, nofollow');
+    }
+  });
 });

@@ -372,6 +372,9 @@ shows both people's names, with the logged-in person's row marked "(you)".
    may reach every page and API route — there is no role-based gating.
    Before anything else, a request for `www.<address>` is redirected (308) to
    `<address>`, so there is one address, one cookie, one home-screen install.
+   Every answer `proxy.ts` gives also carries `X-Robots-Tag: noindex, nofollow`,
+   and the root layout sets the matching `robots` meta tag: the app is kept out
+   of search engines.
 4. `POST /api/logout` clears the cookie.
    Sign-in is rate limited in D1 (`lib/loginLimit.ts`, table `login_attempts`):
    10 wrong passwords from one IP within 15 minutes, or 100 app-wide, answer

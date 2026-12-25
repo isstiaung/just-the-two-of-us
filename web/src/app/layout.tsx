@@ -31,6 +31,8 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
   },
   formatDetection: { telephone: false },
+  // Private: keep every page, the sign-in page included, out of search engines.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

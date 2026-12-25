@@ -3,7 +3,15 @@ import { verifySessionToken } from './lib/auth';
 
 const PUBLIC_PATHS = ['/', '/api/auth'];
 
+// A private space for two: nothing here belongs in a search engine. Every
+// answer the app gives says so, whatever it is (page, redirect, icon, 401).
 export async function proxy(request: NextRequest) {
+  const response = await route(request);
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return response;
+}
+
+async function route(request: NextRequest) {
   // One address only. If the app is also reachable as www.<address>, send
   // that to the plain one, keeping the path — otherwise each would hold its
   // own sign-in cookie and its own home-screen install.
