@@ -9,6 +9,16 @@ you, and everything either of you adds is there for the other the next time
 they open it. It runs on your own Cloudflare account, so the photos and words
 stay yours. In the browser it calls itself **For You**.
 
+![The Home page: what is waiting for your stars, the next date coming up, and the latest moments](docs/screenshots/home-desktop.png)
+
+<p align="center">
+  <img src="docs/screenshots/home-phone.png" width="300" alt="Home on a phone">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/list-phone.png" width="300" alt="A list on a phone">
+</p>
+
+The people and places in these pictures are made up.
+
 ## What's in it
 
 - **Moments.** A note, up to six photos, or a voice note: "I saw this and
@@ -31,6 +41,8 @@ stay yours. In the browser it calls itself **For You**.
 
 It has no analytics, no notifications and no third-party sign-in. Photos and
 voice notes are only served to someone who is signed in.
+
+![A list: each of you rates one to five, and the other's stars stay hidden until you have rated it yourself](docs/screenshots/list-desktop.png)
 
 ## Try it on your own machine
 
