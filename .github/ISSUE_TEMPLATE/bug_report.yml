@@ -1,0 +1,61 @@
+name: Bug report
+description: Something went wrong in the app, or while running or deploying your own copy.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please leave out anything private: no passwords, no address of your own copy, no personal photos.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+      placeholder: A voice note I recorded plays, but I can't skip ahead in it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps that lead to it, if you know them.
+      placeholder: |
+        1. Open Moments and add a voice note
+        2. Play it, then drag the slider
+        3. ...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it runs
+      options:
+        - On my own machine (npm run dev)
+        - On my own machine (npm run preview)
+        - My own copy on Cloudflare
+        - It happened while deploying
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer
+      placeholder: iPhone 15, Pixel 8, a Mac, …
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: And whether it was opened from the home screen.
+      placeholder: Safari 18, Chrome 131, …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you are running (`git rev-parse --short HEAD`).
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots with nothing private in them, an error from the terminal, or whether it happens every time.

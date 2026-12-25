@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env.local
+.env
+out/
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars
+
+# Extensions are yours, and are never part of this repository (see EXTENSIONS.md).
+/extensions/

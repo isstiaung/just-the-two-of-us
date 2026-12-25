@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env.local
+.env
+out/
+*.tgz
+.DS_Store
+.wrangler
+local.env
+tsconfig.tsbuildinfo

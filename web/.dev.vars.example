@@ -1,0 +1,6 @@
+# Secrets for running the app on your own machine. Copy to web/.dev.vars
+# (gitignored). These never leave your computer; the live app's secrets are set
+# on Cloudflare (see DEPLOY.md).
+PUBLISHER_PASSWORD=a-password-for-the-first-person
+CONSUMER_PASSWORD=a-password-for-the-second-person
+JWT_SECRET=any-long-random-text-at-least-32-characters
