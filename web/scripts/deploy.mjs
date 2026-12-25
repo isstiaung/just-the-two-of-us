@@ -111,7 +111,9 @@ try {
       e.isDirectory() ? text(path.join(d, e.name)) : e.name.endsWith('.js') ? [readFileSync(path.join(d, e.name), 'utf8')] : []
     );
   const all = text(built).join('\n');
-  for (const name of ['NEXT_PUBLIC_PUBLISHER_NAME', 'NEXT_PUBLIC_CONSUMER_NAME']) {
+  // The two display names always; the app's own name only when one is set.
+  for (const name of ['NEXT_PUBLIC_PUBLISHER_NAME', 'NEXT_PUBLIC_CONSUMER_NAME', 'NEXT_PUBLIC_APP_NAME']) {
+    if (name === 'NEXT_PUBLIC_APP_NAME' && !env[name]?.trim()) continue;
     const value = env[name].trim();
     // However the bundler chose to quote it.
     if (!['"', "'", '`'].some((q) => all.includes(q + value + q))) throw new Error(`the build does not contain ${name}`);

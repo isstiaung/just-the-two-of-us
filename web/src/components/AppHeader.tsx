@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavLists } from '@/lib/useMe';
 import { sections } from '@/lib/extensions/client';
+import { APP_NAME } from '@/lib/appName';
 
 // A fixed place, or one of your own: `list:<id>` for a list's page,
 // `x:<id>` for a section an extension adds.
@@ -106,7 +107,7 @@ export default function AppHeader({ active }: { active: Tab }) {
       <header className="sticky top-0 z-20 bg-cream-100/90 backdrop-blur-sm border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <a href="/home" className="font-serif text-lg sm:text-xl font-bold text-gray-800 shrink-0">
-            For You
+            {APP_NAME}
           </a>
           <nav className="hidden sm:flex items-center gap-4 text-sm">
             {[...main, ...extra.filter((t) => t.key !== 'trash')].map((t) => (

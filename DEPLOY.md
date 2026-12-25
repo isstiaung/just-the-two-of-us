@@ -18,7 +18,7 @@ locally, in `web/.cloudflare/state`.
 ```bash
 cd web
 npm install
-cp .env.example .env            # the two display names
+cp .env.example .env            # the two display names (and, if you like, your copy's own name)
 cp .dev.vars.example .dev.vars  # two passwords and a signing secret, for local use
 npm run dev                     # http://localhost:3001
 ```
@@ -69,7 +69,9 @@ If you chose other names, set `D1_DATABASE_NAME` / `R2_BUCKET_NAME` in
 
 ### 3. Settings
 
-`web/.env` (gitignored) holds the two display names — see `.env.example`.
+`web/.env` (gitignored) holds the two display names and, optionally, what
+your copy calls itself (`NEXT_PUBLIC_APP_NAME`; unset, it is "Just the Two of
+Us") — see `.env.example`.
 
 The three secrets live on Cloudflare, never in a file in this repository:
 

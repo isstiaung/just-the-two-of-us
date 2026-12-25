@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { APP_NAME, APP_SHORT_NAME } from '@/lib/appName';
 
 // Lets either phone "Add to Home Screen" and open the app full-screen, like a
 // native app. No service worker / offline mode — it is just the install.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'For You',
-    short_name: 'For You',
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
     description: 'A shared space for two',
     start_url: '/home',
     scope: '/',

@@ -1,4 +1,4 @@
-# For You — A Shared Space for Two
+# Just the Two of Us — A Shared Space for Two
 
 A single, responsive Next.js web app shared by two people (a couple).
 Either of them can add **moments** ("I noticed this and thought of you" — photos,
@@ -120,6 +120,7 @@ just-the-two-of-us/
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
 │   │   │   ├── dates.ts                     # calendar maths: upcoming(), describeDays(), isIsoDay()
 │   │   │   ├── compressImage.ts             # browser-side photo compression
+│   │   │   ├── appName.ts                   # APP_NAME / APP_SHORT_NAME: what the app calls itself (a build setting)
 │   │   │   ├── moments.ts                   # momentCaption(): what words a moment shows
 │   │   │   ├── mediaKeys.ts                 # isAppMediaKey(): the one rule for valid R2 keys
 │   │   │   ├── shared.ts                    # Constants the browser and server share (never imports the db)
@@ -648,6 +649,8 @@ JWT_SECRET
 # cloudflare.config.ts and the build
 NEXT_PUBLIC_PUBLISHER_NAME=Rohan     # display names, inlined at build time
 NEXT_PUBLIC_CONSUMER_NAME=Ananya
+NEXT_PUBLIC_APP_NAME=Our Place        # optional; unset = "Just the Two of Us" (lib/appName.ts)
+NEXT_PUBLIC_APP_SHORT_NAME=Our Place  # optional; the home-screen label
 APP_DOMAINS=example.com,www.example.com   # optional; unset = workers.dev address
 WORKER_NAME / D1_DATABASE_NAME / R2_BUCKET_NAME   # optional overrides
 ```
