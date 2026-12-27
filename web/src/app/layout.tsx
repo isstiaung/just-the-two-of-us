@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Crimson_Text, DM_Sans } from 'next/font/google';
 import './globals.css';
-import { APP_NAME, APP_SHORT_NAME } from '@/lib/appName';
+import { APP_NAME, APP_SHORT_NAME, APP_TAGLINE } from '@/lib/appName';
 
 const crimsonText = Crimson_Text({
   subsets: ['latin'],
@@ -19,7 +19,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: 'Good things come to those who wait',
+  description: APP_TAGLINE,
   applicationName: APP_NAME,
   // iOS reads these for "Add to Home Screen"; Android uses the manifest.
   appleWebApp: {

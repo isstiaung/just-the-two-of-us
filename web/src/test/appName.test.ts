@@ -43,4 +43,18 @@ describe("the app's name", () => {
     expect(manifest.name).toBe('Our Place');
     expect(manifest.short_name).toBe('Our Place');
   });
+
+  it('says "A shared space for two" under its name unless a copy sets its own line', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_TAGLINE', '  ');
+    const { APP_TAGLINE } = await load();
+    expect(APP_TAGLINE).toBe('A shared space for two');
+    expect((await import('@/app/manifest')).default().description).toBe('A shared space for two');
+  });
+
+  it('takes its line from the environment, for the sign-in page and the install description', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_TAGLINE', ' Ours alone ');
+    const { APP_TAGLINE } = await load();
+    expect(APP_TAGLINE).toBe('Ours alone');
+    expect((await import('@/app/manifest')).default().description).toBe('Ours alone');
+  });
 });
