@@ -97,11 +97,15 @@ type Searchable = Pick<ItemView, 'title'> & Partial<Pick<ItemView, 'note' | 'lab
 // Case- and accent-insensitive "contains" across the title, the note, the
 // label and every extra field. Every word in the query has to match.
 export function matchesSearch(item: Searchable, query: string): boolean {
+  return matchesWords([item.title, item.note, item.label, ...Object.values(item.fields ?? {})], query);
+}
+
+// The same test over any pieces of text: every word of the query is in one of
+// them, whatever its case or accents. An empty query matches everything.
+export function matchesWords(texts: (string | null | undefined)[], query: string): boolean {
   const words = normalise(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = normalise(
-    [item.title, item.note ?? '', item.label ?? '', ...Object.values(item.fields ?? {})].join(' ')
-  );
+  const haystack = normalise(texts.filter(Boolean).join(' '));
   return words.every((w) => haystack.includes(w));
 }
 

@@ -9,8 +9,9 @@ import { APP_NAME } from '@/lib/appName';
 // `x:<id>` for a section an extension adds.
 type Place = 'home' | 'feed' | 'songs' | 'lists' | 'dates' | 'trash';
 // 'download' is a page with no menu entry of its own: Home links to it.
-type Tab = Place | 'download' | `list:${string}` | `x:${string}`;
-type IconName = Place | 'star' | 'more';
+// 'search' is the magnifying glass in the top bar.
+type Tab = Place | 'download' | 'search' | `list:${string}` | `x:${string}`;
+type IconName = Place | 'star' | 'more' | 'search';
 
 type Link = { key: Tab; href: string; label: string; icon: IconName };
 
@@ -33,6 +34,7 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
     dates: <path d="M4 6h16v14H4V6Zm0 5h16M8 3v4m8-4v4" />,
     trash: <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" />,
     more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />,
+    search: <path d="m20 20-4.6-4.6M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />,
   };
   return (
     <svg
@@ -127,6 +129,15 @@ export default function AppHeader({ active }: { active: Tab }) {
           <a href="/home" className="font-serif text-lg sm:text-xl font-bold text-gray-800 shrink-0">
             {APP_NAME}
           </a>
+          {/* On phones the magnifying glass is the only thing beside the name. */}
+          <a
+            href="/search"
+            aria-label="Search"
+            aria-current={active === 'search' ? 'page' : undefined}
+            className={`sm:hidden -mr-1 p-1 ${active === 'search' ? 'text-warm-600' : 'text-gray-500'}`}
+          >
+            <Icon name="search" className="w-6 h-6" />
+          </a>
           <nav className="hidden sm:flex items-center gap-4 text-sm">
             {[...main, ...extra.filter((t) => t.key !== 'trash')].map((t) => (
               <a key={t.key} href={t.href} className={`${desktopLink(t.key)} inline-flex items-center gap-1`}>
@@ -139,6 +150,14 @@ export default function AppHeader({ active }: { active: Tab }) {
                 )}
               </a>
             ))}
+            <a
+              href="/search"
+              title="Search"
+              aria-label="Search"
+              className={active === 'search' ? 'text-warm-600' : 'text-gray-400 hover:text-gray-800 transition-colors'}
+            >
+              <Icon name="search" className="w-5 h-5" />
+            </a>
             <a
               href="/trash"
               title="Trash"
