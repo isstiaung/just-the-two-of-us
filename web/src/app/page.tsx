@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { APP_NAME } from '@/lib/appName';
+import { APP_NAME, APP_TAGLINE } from '@/lib/appName';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -48,7 +48,7 @@ export default function LoginPage() {
             {APP_NAME}
           </h1>
           <p className="text-gray-500 text-sm">
-            Good things come to those who wait
+            {APP_TAGLINE}
           </p>
         </div>
 

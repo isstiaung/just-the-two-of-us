@@ -120,7 +120,7 @@ just-the-two-of-us/
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
 │   │   │   ├── dates.ts                     # calendar maths: upcoming(), describeDays(), isIsoDay()
 │   │   │   ├── compressImage.ts             # browser-side photo compression
-│   │   │   ├── appName.ts                   # APP_NAME / APP_SHORT_NAME: what the app calls itself (a build setting)
+│   │   │   ├── appName.ts                   # APP_NAME / APP_SHORT_NAME / APP_TAGLINE: what the app calls itself (build settings)
 │   │   │   ├── moments.ts                   # momentCaption(): what words a moment shows
 │   │   │   ├── mediaKeys.ts                 # isAppMediaKey(): the one rule for valid R2 keys
 │   │   │   ├── shared.ts                    # Constants the browser and server share (never imports the db)
@@ -605,7 +605,7 @@ no offline mode — the app still needs a connection.
 
 ### Pages
 
-- **Login (`/`)** — centered warm card; on success → `/home`. An already signed-in
+- **Login (`/`)** — centered warm card: the app's name, its one line (`APP_TAGLINE`), a password box; on success → `/home`. An already signed-in
   visitor to `/` is redirected to `/home` by `proxy.ts`.
 - **Home (`/home`)** — "Good evening, Rohan"; a card per list that has things
   still waiting for your stars (tap → that list); the next shared date; the
@@ -651,6 +651,7 @@ NEXT_PUBLIC_PUBLISHER_NAME=Rohan     # display names, inlined at build time
 NEXT_PUBLIC_CONSUMER_NAME=Ananya
 NEXT_PUBLIC_APP_NAME=Our Place        # optional; unset = "Just the Two of Us" (lib/appName.ts)
 NEXT_PUBLIC_APP_SHORT_NAME=Our Place  # optional; the home-screen label
+NEXT_PUBLIC_APP_TAGLINE=Ours alone    # optional; the line under the name on the sign-in page; unset = "A shared space for two"
 APP_DOMAINS=example.com,www.example.com   # optional; unset = workers.dev address
 WORKER_NAME / D1_DATABASE_NAME / R2_BUCKET_NAME   # optional overrides
 ```

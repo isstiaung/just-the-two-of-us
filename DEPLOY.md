@@ -71,7 +71,9 @@ If you chose other names, set `D1_DATABASE_NAME` / `R2_BUCKET_NAME` in
 
 `web/.env` (gitignored) holds the two display names and, optionally, what
 your copy calls itself (`NEXT_PUBLIC_APP_NAME`; unset, it is "Just the Two of
-Us") — see `.env.example`.
+Us") and the line under that name on the sign-in page
+(`NEXT_PUBLIC_APP_TAGLINE`; unset, "A shared space for two") — see
+`.env.example`.
 
 The three secrets live on Cloudflare, never in a file in this repository:
 
