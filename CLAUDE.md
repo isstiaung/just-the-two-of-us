@@ -126,6 +126,7 @@ just-the-two-of-us/
 │   │   │   ├── shared.ts                    # Constants the browser and server share (never imports the db)
 │   │   │   ├── chunk.ts                     # inBatches(): keep IN (...) under D1's 100-param cap
 │   │   │   ├── uploadClip.ts                # uploadTo(): POST the file to /api/upload
+│   │   │   ├── recording.ts                 # startRecording(): a voice note from the microphone (browser only)
 │   │   │   ├── r2.ts                        # putMedia() / getMedia(): the R2 binding
 │   │   │   ├── getJson.ts                   # getJson(): page loads that throw on failure, 401 → sign-in
 │   │   │   ├── passwords.ts                 # Timing-safe password check (server only, node:crypto)
@@ -134,7 +135,7 @@ just-the-two-of-us/
 │   │   ├── components/
 │   │   │   ├── AppHeader.tsx                # Shared warm header/nav + sign out
 │   │   │   ├── LoadFailed.tsx               # "Couldn’t load this just now" + Try again
-│   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos/voice
+│   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos, or a voice note recorded here or picked as a file
 │   │   │   ├── AddSong.tsx                  # Collapsible add form (link + note)
 │   │   │   ├── AddDate.tsx                  # Collapsible add form (title, date, yearly/once, note)
 │   │   │   ├── AddItem.tsx                  # Collapsible add form for a list (title, label, extra fields, note); warns on a repeat
@@ -612,7 +613,10 @@ no offline mode — the app still needs a connection.
   latest three moments and songs, and the latest three items of each pinned
   list, each with a link to its section.
 - **Moments (`/feed`)** — add a moment: one caption box plus up to 6 photos or a
-  voice note. The caption is `content` (may be empty on a media-only moment);
+  voice note. The voice note is recorded in the page (`lib/recording.ts`: up
+  to 5 minutes, MP4 audio where the browser can make it, else WebM; it can be
+  played back before sharing) or picked as an audio file; where the browser
+  cannot record, only the file picker shows. The caption is `content` (may be empty on a media-only moment);
   `lib/moments.ts` decides what to print and hides the filename placeholders
   early rows carry;
   reverse-chronological feed. One photo shows full-width; several tile into a

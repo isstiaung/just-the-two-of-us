@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { compressImage } from '@/lib/compressImage';
 import { MAX_PHOTOS } from '@/lib/shared';
 import { uploadTo } from '@/lib/uploadClip';
+import { MAX_RECORDING_SECONDS, canRecord, clock, startRecording, type Recording } from '@/lib/recording';
 
 const inputClass =
   'w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 ' +
@@ -27,6 +28,92 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
   const [error, setError] = useState('');
   const photoRef = useRef<HTMLInputElement>(null);
   const voiceRef = useRef<HTMLInputElement>(null);
+
+  // Recording a voice note here in the page. `asking` covers the moment the
+  // browser is asking for the microphone.
+  const recorder = useRef<Recording | null>(null);
+  const wanted = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+
+  // Something to listen to before sharing: the voice note as it will be sent.
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!voice) {
+      setVoiceUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(voice);
+    setVoiceUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [voice]);
+
+  // Count the seconds while recording, and stop by itself at the limit.
+  useEffect(() => {
+    if (!recording) return;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - started) / 1000);
+      setSeconds(elapsed);
+      if (elapsed >= MAX_RECORDING_SECONDS) recorder.current?.stop();
+    }, 250);
+    return () => clearInterval(timer);
+  }, [recording]);
+
+  // Leaving the page mid-recording lets go of the microphone.
+  useEffect(() => {
+    return () => {
+      wanted.current = false;
+      recorder.current?.cancel();
+    };
+  }, []);
+
+  async function record() {
+    setError('');
+    setAsking(true);
+    wanted.current = true;
+    try {
+      const started = await startRecording(
+        (file) => {
+          recorder.current = null;
+          setRecording(false);
+          // a moment is photos OR a voice note
+          photosRef.current.forEach((p) => URL.revokeObjectURL(p.preview));
+          setPhotos([]);
+          setVoice(file);
+        },
+        () => {
+          recorder.current = null;
+          setRecording(false);
+          setError('That recording did not work — try again?');
+        }
+      );
+      // Cancelled while the browser was still asking for the microphone.
+      if (!wanted.current) {
+        started.cancel();
+        return;
+      }
+      recorder.current = started;
+      setSeconds(0);
+      setRecording(true);
+    } catch {
+      setError('The microphone is not available here — allow it for this page, or pick an audio file.');
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  function stopRecording(keep: boolean) {
+    wanted.current = false;
+    const current = recorder.current;
+    if (!keep) {
+      recorder.current = null;
+      setRecording(false);
+    }
+    if (keep) current?.stop();
+    else current?.cancel();
+  }
 
   // Release preview URLs when they are no longer shown.
   // Release preview URLs only when the form goes away — the list changes
@@ -72,6 +159,7 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
   }
 
   function reset() {
+    stopRecording(false);
     setText('');
     photos.forEach((p) => URL.revokeObjectURL(p.preview));
     setPhotos([]);
@@ -152,6 +240,9 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
     );
   }
 
+  // Only asked once the form is open, so always in the browser.
+  const recordable = canRecord();
+
   return (
     <form
       onSubmit={submit}
@@ -193,24 +284,57 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
           ))}
         </div>
       )}
-      {voice && (
-        <div className="flex items-center justify-between text-sm text-gray-500 bg-cream-50 rounded-xl px-3 py-2">
-          <span className="truncate">🎙️ {voice.name}</span>
-          <button
-            type="button"
-            onClick={() => setVoice(null)}
-            className="text-gray-400 hover:text-red-400 ml-3"
-            aria-label="Remove voice note"
-          >
-            ✕
-          </button>
+      {recording && (
+        <div
+          className="flex items-center justify-between gap-3 text-sm bg-cream-50 rounded-xl px-3 py-2"
+          role="status"
+        >
+          <span className="flex items-center gap-2 text-gray-600 tabular-nums">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" aria-hidden />
+            Recording {clock(seconds)}
+            <span className="text-gray-400">of {clock(MAX_RECORDING_SECONDS)}</span>
+          </span>
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => stopRecording(true)}
+              className="px-3 py-1.5 rounded-lg bg-warm-600 text-white font-medium hover:bg-warm-700 transition-colors"
+            >
+              Stop
+            </button>
+            <button
+              type="button"
+              onClick={() => stopRecording(false)}
+              className="px-2 py-1.5 text-gray-400 hover:text-red-400"
+              aria-label="Discard the recording"
+              title="Discard"
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+      )}
+      {voice && !recording && (
+        <div className="bg-cream-50 rounded-xl px-3 py-2 space-y-2">
+          <div className="flex items-center justify-between text-sm text-gray-500">
+            <span className="truncate">🎙️ {voice.name === 'recording' ? 'Voice note' : voice.name}</span>
+            <button
+              type="button"
+              onClick={() => setVoice(null)}
+              className="text-gray-400 hover:text-red-400 ml-3"
+              aria-label="Remove voice note"
+            >
+              ✕
+            </button>
+          </div>
+          {voiceUrl && <audio controls preload="metadata" src={voiceUrl} className="w-full h-10" />}
         </div>
       )}
 
       <div className="flex items-center gap-2 flex-wrap">
         <button
           type="button"
-          disabled={photos.length >= MAX_PHOTOS}
+          disabled={photos.length >= MAX_PHOTOS || recording}
           onClick={() => photoRef.current?.click()}
           className="px-4 py-2 rounded-lg text-sm text-gray-600 bg-cream-50
                      border border-gray-200 hover:border-gray-300 transition-colors
@@ -218,14 +342,38 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
         >
           📷 {photos.length > 0 ? 'Add more' : 'Photos'}
         </button>
-        <button
-          type="button"
-          onClick={() => voiceRef.current?.click()}
-          className="px-4 py-2 rounded-lg text-sm text-gray-600 bg-cream-50
-                     border border-gray-200 hover:border-gray-300 transition-colors"
-        >
-          🎙️ Voice
-        </button>
+        {recordable ? (
+          <>
+            <button
+              type="button"
+              disabled={recording || asking}
+              onClick={record}
+              className="px-4 py-2 rounded-lg text-sm text-gray-600 bg-cream-50
+                         border border-gray-200 hover:border-gray-300 transition-colors
+                         disabled:opacity-50"
+            >
+              🎙️ {voice ? 'Record again' : 'Record'}
+            </button>
+            <button
+              type="button"
+              disabled={recording || asking}
+              onClick={() => voiceRef.current?.click()}
+              className="px-2 py-2 text-sm text-gray-400 hover:text-gray-600 underline underline-offset-2
+                         transition-colors disabled:opacity-50"
+            >
+              or pick an audio file
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => voiceRef.current?.click()}
+            className="px-4 py-2 rounded-lg text-sm text-gray-600 bg-cream-50
+                       border border-gray-200 hover:border-gray-300 transition-colors"
+          >
+            🎙️ Voice
+          </button>
+        )}
         {photos.length > 0 && (
           <span className="text-xs text-gray-400">
             {photos.length} of {MAX_PHOTOS}
@@ -257,7 +405,7 @@ export default function AddMoment({ onAdded }: { onAdded: () => void }) {
       <div className="flex gap-2 pt-1">
         <button
           type="submit"
-          disabled={saving || (!text && !hasMedia)}
+          disabled={saving || recording || (!text && !hasMedia)}
           className="flex-1 py-3 rounded-xl bg-warm-600 text-white font-medium
                      hover:bg-warm-700 disabled:opacity-50 disabled:cursor-not-allowed
                      transition-colors"
