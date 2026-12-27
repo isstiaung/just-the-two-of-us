@@ -71,7 +71,7 @@ just-the-two-of-us/
 │   │   │   ├── layout.tsx                  # Root layout (fonts, PWA/Apple web-app metadata)
 │   │   │   ├── manifest.ts                 # Web manifest (Add to Home Screen)
 │   │   │   ├── page.tsx                    # Login (→ /home)
-│   │   │   ├── home/page.tsx               # Home: greeting, what awaits your stars, next date, latest 3 each
+│   │   │   ├── home/page.tsx               # Home: greeting, what awaits your stars, next date, on this day, latest 3 each
 │   │   │   ├── globals.css
 │   │   │   ├── feed/page.tsx               # Moments: list + add + delete
 │   │   │   ├── songs/page.tsx              # Songs: list + add + delete
@@ -401,6 +401,11 @@ GET    /api/home                 → { viewer, moments[3], songs[3], lists[], da
                                     latest[3] (pinned lists only), awaiting:{count,sample[]} };
                                     items obey the blind rule; `awaiting` = what the viewer has
                                     not rated yet on a list with stars.
+                                    With ?today=YYYY-MM-DD&offset=<minutes ahead of UTC> it also
+                                    carries onThisDay:{ moments[], songs[] }: what was added on
+                                    that day and month in an earlier year (up to 6, newest first),
+                                    by the viewer's own calendar. 29 Feb counts on 28 Feb in a
+                                    year without one.
 
 POST   /api/entries              → create an entry { channel, contentType, content, note?, mediaKey?, mediaKeys? }
                                     channel = noticing | jukebox;
@@ -608,8 +613,9 @@ no offline mode — the app still needs a connection.
 - **Login (`/`)** — centered warm card: the app's name, its one line (`APP_TAGLINE`), a password box; on success → `/home`. An already signed-in
   visitor to `/` is redirected to `/home` by `proxy.ts`.
 - **Home (`/home`)** — "Good evening, Rohan"; a card per list that has things
-  still waiting for your stars (tap → that list); the next shared date; the
-  latest three moments and songs, and the latest three items of each pinned
+  still waiting for your stars (tap → that list); the next shared date; "On
+  this day" (moments and songs added on today's date in earlier years, shown
+  only when there are some); the latest three moments and songs, and the latest three items of each pinned
   list, each with a link to its section.
 - **Moments (`/feed`)** — add a moment: one caption box plus up to 6 photos or a
   voice note. The caption is `content` (may be empty on a media-only moment);
