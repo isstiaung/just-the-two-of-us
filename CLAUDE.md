@@ -71,7 +71,7 @@ just-the-two-of-us/
 │   │   │   ├── layout.tsx                  # Root layout (fonts, PWA/Apple web-app metadata)
 │   │   │   ├── manifest.ts                 # Web manifest (Add to Home Screen)
 │   │   │   ├── page.tsx                    # Login (→ /home)
-│   │   │   ├── home/page.tsx               # Home: greeting, what awaits your stars, next date, latest 3 each
+│   │   │   ├── home/page.tsx               # Home: greeting, what awaits your stars, next date, on this day, latest 3 each
 │   │   │   ├── globals.css
 │   │   │   ├── feed/page.tsx               # Moments: list + add + delete
 │   │   │   ├── songs/page.tsx              # Songs: list + add + delete
@@ -102,7 +102,7 @@ just-the-two-of-us/
 │   │   │       ├── lists/[id]/restore/route.ts
 │   │   │       ├── lists/[id]/items/route.ts # POST add to a list
 │   │   │       ├── items/route.ts          # GET ?deleted=1 (the Trash)
-│   │   │       ├── items/[id]/route.ts     # DELETE (soft); …/restore/route.ts POST
+│   │   │       ├── items/[id]/route.ts     # PATCH what it says, DELETE (soft); …/restore/route.ts POST
 │   │   │       ├── items/[id]/rating/route.ts # POST upsert this person's 1–5 stars
 │   │   │       ├── x/[ext]/[[...path]]/route.ts # Handed to an extension's server.ts
 │   │   │       ├── upload/route.ts         # POST media → R2
@@ -116,7 +116,7 @@ just-the-two-of-us/
 │   │   │   ├── comments.ts                  # commentsFor(), blind-rule lock, counts
 │   │   │   ├── useMe.ts                     # client hooks: who is viewing; lists pinned to the menu
 │   │   │   ├── lists.ts                     # Shared list types + bothLove(), matchesSearch(), sameTitle(), PRESETS, LIMITS (no db)
-│   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput()
+│   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput(), readItemInput()
 │   │   │   ├── ratings.ts                   # attachRatings(): stars + blind rule (shared by lists + home)
 │   │   │   ├── extensions/                  # types.ts, client.ts, server.ts: what is in web/extensions/ at build time
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
@@ -131,6 +131,7 @@ just-the-two-of-us/
 │   │   │   ├── backup.ts                    # buildBackup(): export + each media file → one zip (browser only)
 │   │   │   ├── zip.ts                       # zip(): a zip file written without compression; crc32()
 │   │   │   ├── uploadClip.ts                # uploadTo(): POST the file to /api/upload
+│   │   │   ├── recording.ts                 # startRecording(): a voice note from the microphone (browser only)
 │   │   │   ├── r2.ts                        # putMedia() / getMedia(): the R2 binding
 │   │   │   ├── getJson.ts                   # getJson(): page loads that throw on failure, 401 → sign-in
 │   │   │   ├── passwords.ts                 # Timing-safe password check (server only, node:crypto)
@@ -139,10 +140,12 @@ just-the-two-of-us/
 │   │   ├── components/
 │   │   │   ├── AppHeader.tsx                # Shared warm header/nav + sign out
 │   │   │   ├── LoadFailed.tsx               # "Couldn’t load this just now" + Try again
-│   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos/voice
+│   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos, or a voice note recorded here or picked as a file
 │   │   │   ├── AddSong.tsx                  # Collapsible add form (link + note)
 │   │   │   ├── AddDate.tsx                  # Collapsible add form (title, date, yearly/once, note)
 │   │   │   ├── AddItem.tsx                  # Collapsible add form for a list (title, label, extra fields, note); warns on a repeat
+│   │   │   ├── EditItem.tsx                 # The same boxes, filled in, to change something already on a list
+│   │   │   ├── ItemFields.tsx               # The boxes themselves, shared by AddItem and EditItem
 │   │   │   ├── ListForm.tsx                 # Make a list / change its settings
 │   │   │   ├── ListStats.tsx                # Per-person totals: count, per label, avg
 │   │   │   ├── ExtensionSlots.tsx           # Where extensions may show something (list page, cards, Home)
@@ -406,6 +409,11 @@ GET    /api/home                 → { viewer, moments[3], songs[3], lists[], da
                                     latest[3] (pinned lists only), awaiting:{count,sample[]} };
                                     items obey the blind rule; `awaiting` = what the viewer has
                                     not rated yet on a list with stars.
+                                    With ?today=YYYY-MM-DD&offset=<minutes ahead of UTC> it also
+                                    carries onThisDay:{ moments[], songs[] }: what was added on
+                                    that day and month in an earlier year (up to 6, newest first),
+                                    by the viewer's own calendar. 29 Feb counts on 28 Feb in a
+                                    year without one.
 
 POST   /api/entries              → create an entry { channel, contentType, content, note?, mediaKey?, mediaKeys? }
                                     channel = noticing | jukebox;
@@ -449,6 +457,9 @@ POST   /api/lists/:id/restore    → bring it back
 POST   /api/lists/:id/items      → { title, label? (one of the list's), note?, fields?: { name: text } }
                                     fields the list does not have are dropped
 GET    /api/items?deleted=1      → every removed list item, each with listTitle
+PATCH  /api/items/:id            → { title?, label?, note?, fields? } changes what it says; only what
+                                    is sent changes, an empty value clears it. Stars, comments, who
+                                    added it and when are untouched
 DELETE /api/items/:id            → soft-delete (stars and comments kept)
 POST   /api/items/:id/restore    → bring it back
 POST   /api/items/:id/rating     → upsert current person's stars { rating: 1-5 }
@@ -620,12 +631,16 @@ no offline mode — the app still needs a connection.
 - **Login (`/`)** — centered warm card: the app's name, its one line (`APP_TAGLINE`), a password box; on success → `/home`. An already signed-in
   visitor to `/` is redirected to `/home` by `proxy.ts`.
 - **Home (`/home`)** — "Good evening, Rohan"; a card per list that has things
-  still waiting for your stars (tap → that list); the next shared date; the
-  latest three moments and songs, and the latest three items of each pinned
+  still waiting for your stars (tap → that list); the next shared date; "On
+  this day" (moments and songs added on today's date in earlier years, shown
+  only when there are some); the latest three moments and songs, and the latest three items of each pinned
   list, each with a link to its section. At the very bottom, a quiet link to
   Download a copy.
 - **Moments (`/feed`)** — add a moment: one caption box plus up to 6 photos or a
-  voice note. The caption is `content` (may be empty on a media-only moment);
+  voice note. The voice note is recorded in the page (`lib/recording.ts`: up
+  to 5 minutes, MP4 audio where the browser can make it, else WebM; it can be
+  played back before sharing) or picked as an audio file; where the browser
+  cannot record, only the file picker shows. The caption is `content` (may be empty on a media-only moment);
   `lib/moments.ts` decides what to print and hides the filename placeholders
   early rows carry;
   reverse-chronological feed. One photo shows full-width; several tile into a
@@ -657,7 +672,10 @@ no offline mode — the app still needs a connection.
   computed client-side from revealed stars, so it can never leak a hidden
   rating); sort Recent/Top. Each card has the 1–5★ widget (on a blind list the
   other person's row stays hidden until you rate) and a footer: "Added by
-  Rohan · 3 days ago". "List settings" changes the list or removes it.
+  Rohan · 3 days ago". The ✎ on a card opens the same boxes filled
+  in, to change its title, label, extra fields or note; either person can
+  change anything, and its stars and comments stay. "List settings" changes the
+  list or removes it.
 
 ## Settings
 
@@ -704,8 +722,7 @@ the real thing.
 - Push notifications
 - Read receipts / "who saw what"
 - Per-entry ownership or edit history (either person can add or remove anything)
-- Editing a list item after it is added (remove it and add it again), and
-  photos or voice on list items
+- Photos or voice on list items
 - A native mobile app (responsive web only, installable to the home screen)
 - Offline mode / service worker
 - OG scraping for songs (players are embedded from the URL shape alone, no fetching)

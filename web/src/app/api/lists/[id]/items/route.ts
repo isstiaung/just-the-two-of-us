@@ -3,8 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { db } from '@/lib/db';
 import { listItems } from '@/lib/schema';
 import { getRoleFromRequest } from '@/lib/auth';
-import { itemView, listView, liveList } from '@/lib/listsDb';
-import { LIMITS } from '@/lib/lists';
+import { itemView, listView, liveList, readItemInput } from '@/lib/listsDb';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,37 +18,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const list = listView(row);
 
   const body = await request.json().catch(() => ({}));
-  const title = typeof body?.title === 'string' ? body.title.trim() : '';
-  if (!title) return NextResponse.json({ error: 'It needs a name' }, { status: 400 });
-  if (title.length > LIMITS.itemTitle) return NextResponse.json({ error: 'That is a little long' }, { status: 400 });
-
-  // A label must be one of the list's own.
-  const label = typeof body?.label === 'string' && body.label.trim() ? body.label.trim() : null;
-  if (label && !list.labels.includes(label)) {
-    return NextResponse.json({ error: 'Unknown label' }, { status: 400 });
-  }
-
-  const note = typeof body?.note === 'string' && body.note.trim() ? body.note.trim() : null;
-  if (note && note.length > LIMITS.note) return NextResponse.json({ error: 'That note is a little long' }, { status: 400 });
-
-  // Only the list's own extra fields are kept; anything else sent is dropped.
-  const fields: Record<string, string> = {};
-  for (const name of list.fields) {
-    const value = body?.fields?.[name];
-    if (typeof value !== 'string' || !value.trim()) continue;
-    if (value.trim().length > LIMITS.value) {
-      return NextResponse.json({ error: `${name} is a little long` }, { status: 400 });
-    }
-    fields[name] = value.trim();
-  }
+  const input = readItemInput(body, list);
+  if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
 
   const item = {
     id: uuid(),
     listId: id,
-    title,
-    label,
-    note,
-    fields: JSON.stringify(fields),
+    title: input.title,
+    label: input.label,
+    note: input.note,
+    fields: JSON.stringify(input.fields),
     createdBy: viewer,
     createdAt: new Date().toISOString(),
     deletedAt: null,

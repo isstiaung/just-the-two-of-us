@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import AppHeader from '@/components/AppHeader';
 import AddItem from '@/components/AddItem';
+import type { EditedItem } from '@/components/EditItem';
 import ListForm from '@/components/ListForm';
 import ListStats from '@/components/ListStats';
 import ItemCard from '@/components/consumer/ItemCard';
@@ -59,6 +60,17 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
 
   function handleDeleted(itemId: string) {
     setItems((prev) => prev.filter((i) => i.id !== itemId));
+  }
+
+  // An edit changes what the card says, never its stars or comments.
+  function handleEdited(saved: EditedItem) {
+    setItems((prev) =>
+      prev.map((i) =>
+        i.id === saved.id
+          ? { ...i, title: saved.title, label: saved.label, note: saved.note, fields: saved.fields }
+          : i
+      )
+    );
   }
 
   // Rating something unlocks it, so keep the list in step for the stats and sort.
@@ -231,6 +243,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
                     myRole={myRole}
                     extras
                     onDeleted={handleDeleted}
+                    onEdited={handleEdited}
                     onVoted={handleVoted}
                   />
                 ))}

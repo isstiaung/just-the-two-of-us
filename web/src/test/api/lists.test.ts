@@ -4,7 +4,7 @@ import { PATCH, DELETE as removeList } from '@/app/api/lists/[id]/route';
 import { POST as restoreList } from '@/app/api/lists/[id]/restore/route';
 import { POST as addTo } from '@/app/api/lists/[id]/items/route';
 import { GET as removedItems } from '@/app/api/items/route';
-import { DELETE as removeItem } from '@/app/api/items/[id]/route';
+import { DELETE as removeItem, PATCH as editItem } from '@/app/api/items/[id]/route';
 import { POST as restoreItem } from '@/app/api/items/[id]/restore/route';
 import { GET as me } from '@/app/api/me/route';
 import { request, params, json, createList, addItem, rate, openList, tick } from '@/test/helpers';
@@ -165,5 +165,95 @@ describe('list items', () => {
     expect(res.status).toBe(200);
     expect((await openList('publisher', list.id)).items[0].votes).toEqual({ consumer: 5, publisher: 4 });
     expect((await restoreItem(await request(`/api/items/${item.id}/restore`, { method: 'POST', as: 'consumer' }), params({ id: item.id }))).status).toBe(404);
+  });
+
+  const edit = async (id: string, body: unknown, as: Role | null = 'publisher') =>
+    editItem(await request(`/api/items/${id}`, { method: 'PATCH', as, body }), params({ id }));
+
+  it('changes what something says, whoever added it, and leaves its stars alone', async () => {
+    const list = await createList('publisher', { fields: ['Area', 'Link'] });
+    const item = await addItem('consumer', list.id, 'Nodle bar', { label: 'want to go', fields: { Area: 'by the lake' } });
+    await rate('consumer', item.id, 5);
+    await rate('publisher', item.id, 4);
+
+    const res = await edit(item.id, {
+      title: '  Noodle bar ',
+      label: 'been',
+      note: ' go hungry ',
+      fields: { Area: 'old town', Link: 'https://example.test/menu', Secret: 'dropped' },
+    });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ id: item.id, title: 'Noodle bar', label: 'been', note: 'go hungry' });
+
+    const [after] = (await openList('consumer', list.id)).items;
+    expect(after).toMatchObject({
+      title: 'Noodle bar',
+      label: 'been',
+      note: 'go hungry',
+      fields: { Area: 'old town', Link: 'https://example.test/menu' },
+      createdBy: 'consumer',
+      createdAt: item.createdAt,
+      votes: { consumer: 5, publisher: 4 },
+    });
+    expect(after.fields).not.toHaveProperty('Secret');
+  });
+
+  it('changes only what is sent, and an emptied box clears it', async () => {
+    const list = await createList('publisher', { fields: ['Area', 'Link'] });
+    const item = await addItem('publisher', list.id, 'Noodle bar', {
+      label: 'been',
+      note: 'go hungry',
+      fields: { Area: 'by the lake', Link: 'https://example.test/menu' },
+    });
+
+    expect(await json(await edit(item.id, { title: 'Noodle house' }))).toMatchObject({
+      title: 'Noodle house',
+      label: 'been',
+      note: 'go hungry',
+      fields: { Area: 'by the lake', Link: 'https://example.test/menu' },
+    });
+
+    const cleared = await json(await edit(item.id, { label: null, note: '  ', fields: { Area: '' } }));
+    expect(cleared).toMatchObject({ title: 'Noodle house', label: null, note: null });
+    expect(cleared.fields).toEqual({ Link: 'https://example.test/menu' });
+  });
+
+  it('keeps a label and a field the list has dropped since', async () => {
+    const list = await createList('publisher', { fields: ['Area'] });
+    const item = await addItem('publisher', list.id, 'Noodle bar', { label: 'been', fields: { Area: 'by the lake' } });
+    await patch(list.id, { labels: ['want to go'], fields: ['Link'] });
+
+    // The edit form sends back the label the item already carries.
+    const res = await edit(item.id, { title: 'Noodle house', label: 'been', fields: { Link: '' } });
+    expect(res.status).toBe(200);
+    // Nothing the list no longer shows was lost: put the field back and it is there.
+    await patch(list.id, { fields: ['Area'] });
+    expect((await openList('publisher', list.id)).items[0]).toMatchObject({
+      title: 'Noodle house',
+      label: 'been',
+      fields: { Area: 'by the lake' },
+    });
+    // A label that was never the item's own is still refused.
+    expect((await edit(item.id, { label: 'closed' })).status).toBe(400);
+  });
+
+  it('refuses an edit with no title, an unknown label, too much text, or from nobody', async () => {
+    const list = await createList('publisher');
+    const item = await addItem('publisher', list.id, 'Noodle bar');
+    const status = async (body: unknown, id = item.id, as: Role | null = 'publisher') => (await edit(id, body, as)).status;
+
+    expect(await status({ title: '  ' })).toBe(400);
+    expect(await status({ title: 'x'.repeat(121) })).toBe(400);
+    expect(await status({ label: 'closed' })).toBe(400);
+    expect(await status({ note: 'x'.repeat(501) })).toBe(400);
+    expect(await status({ fields: { Area: 'x'.repeat(301) } })).toBe(400);
+    expect(await status(['not', 'an', 'item'])).toBe(400);
+    expect(await status({ title: 'ok' }, 'nope')).toBe(404);
+    expect(await status({ title: 'ok' }, item.id, null)).toBe(401);
+    expect((await openList('publisher', list.id)).items[0].title).toBe('Noodle bar');
+
+    // Something in the Trash cannot be changed.
+    await removeItem(await request(`/api/items/${item.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: item.id }));
+    expect(await status({ title: 'ok' })).toBe(404);
   });
 });

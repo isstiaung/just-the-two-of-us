@@ -18,6 +18,8 @@ type Home = {
   viewer: Role;
   moments: MomentEntry[];
   songs: SongEntry[];
+  // Added on today's date in an earlier year. Usually empty.
+  onThisDay: { moments: MomentEntry[]; songs: SongEntry[] };
   lists: {
     list: ListView;
     total: number;
@@ -52,6 +54,12 @@ function Section({
   );
 }
 
+// "2 years ago today", from the year something was added (on this calendar).
+function yearsAgoToday(createdAt: string, today: string): string {
+  const years = Number(today.slice(0, 4)) - new Date(createdAt).getFullYear();
+  return years === 1 ? 'A year ago today' : `${years} years ago today`;
+}
+
 function greeting(now = new Date()): string {
   const h = now.getHours();
   if (h < 5) return 'Still up';
@@ -67,10 +75,11 @@ export default function HomePage() {
   const today = todayIso();
 
   useEffect(() => {
-    getJson<Home>('/api/home')
+    // The server keeps times in UTC, so it is told which day it is here.
+    getJson<Home>(`/api/home?today=${today}&offset=${-new Date().getTimezoneOffset()}`)
       .then(setData)
       .catch(() => setFailed(true));
-  }, []);
+  }, [today]);
 
   // The soonest date that has not passed (a repeating one never passes).
   const nextDate = data
@@ -139,6 +148,27 @@ export default function HomePage() {
               <Section title="Coming up" href="/dates" linkLabel="All dates">
                 <DateCard item={nextDate} today={today} compact />
               </Section>
+            )}
+
+            {/* What was added on this date in earlier years, when there is any */}
+            {data.onThisDay.moments.length + data.onThisDay.songs.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="font-serif text-xl text-gray-800">On this day</h2>
+                <div className="space-y-4">
+                  {data.onThisDay.moments.map((m) => (
+                    <div key={m.id} className="space-y-1.5">
+                      <p className="text-xs text-warm-700 font-medium">{yearsAgoToday(m.createdAt, today)}</p>
+                      <NoticingCard entry={m} myRole={data.viewer} />
+                    </div>
+                  ))}
+                  {data.onThisDay.songs.map((s) => (
+                    <div key={s.id} className="space-y-1.5">
+                      <p className="text-xs text-warm-700 font-medium">{yearsAgoToday(s.createdAt, today)}</p>
+                      <SongCard entry={s} myRole={data.viewer} />
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
 
             {/* Latest moments */}
