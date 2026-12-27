@@ -91,6 +91,8 @@ export const lists = sqliteTable('lists', {
   stars: integer('stars').notNull().default(1),
   blind: integer('blind').notNull().default(1),
   pinned: integer('pinned').notNull().default(0),
+  // 1 = each item has a checkbox, one tick shared by both people.
+  ticks: integer('ticks').notNull().default(0),
   createdBy: text('created_by'),
   createdAt: text('created_at').notNull(),
   deletedAt: text('deleted_at'),
@@ -106,6 +108,9 @@ export const listItems = sqliteTable(
     label: text('label'),
     note: text('note'),
     fields: text('fields').notNull().default('{}'),
+    // Ticked off, on a list with checkboxes: when, and by whom.
+    doneAt: text('done_at'),
+    doneBy: text('done_by'),
     createdBy: text('created_by'),
     createdAt: text('created_at').notNull(),
     deletedAt: text('deleted_at'),

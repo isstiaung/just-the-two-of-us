@@ -78,6 +78,10 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
     setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, votes, avg, revealed: true } : i)));
   }
 
+  function handleTicked(itemId: string, doneAt: string | null, doneBy: string | null) {
+    setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, doneAt, doneBy } : i)));
+  }
+
   async function removeList() {
     if (!list || !confirm(`Remove the whole “${list.title}” list? It goes to the Trash.`)) return;
     const res = await fetch(`/api/lists/${list.id}`, { method: 'DELETE' }).catch(() => null);
@@ -106,6 +110,9 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
           return (b.avg ?? 0) - (a.avg ?? 0);
         })
       : visible;
+  // On a list with checkboxes, what is ticked off sinks below what is not.
+  const shown = list?.ticks ? [...sorted.filter((i) => !i.doneAt), ...sorted.filter((i) => i.doneAt)] : sorted;
+  const doneCount = list?.ticks ? items.filter((i) => i.doneAt).length : 0;
 
   return (
     <div className="min-h-screen bg-cream-100">
@@ -223,7 +230,13 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
               </p>
             )}
 
-            {sorted.length === 0 ? (
+            {list.ticks && items.length > 0 && (
+              <p className="text-xs text-gray-400">
+                {doneCount} of {items.length} ticked off
+              </p>
+            )}
+
+            {shown.length === 0 ? (
               <EmptyState
                 message={
                   query.trim()
@@ -235,7 +248,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
               />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {sorted.map((item) => (
+                {shown.map((item) => (
                   <ItemCard
                     key={item.id}
                     list={list}
@@ -245,6 +258,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
                     onDeleted={handleDeleted}
                     onEdited={handleEdited}
                     onVoted={handleVoted}
+                    onTicked={handleTicked}
                   />
                 ))}
               </div>

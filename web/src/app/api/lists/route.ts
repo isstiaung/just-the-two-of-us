@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
     stars: input.stars ? 1 : 0,
     blind: input.blind ? 1 : 0,
     pinned: input.pinned ? 1 : 0,
+    ticks: input.ticks ? 1 : 0,
     createdBy: viewer,
     createdAt: new Date().toISOString(),
     deletedAt: null,

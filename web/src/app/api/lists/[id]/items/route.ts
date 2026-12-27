@@ -28,6 +28,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     label: input.label,
     note: input.note,
     fields: JSON.stringify(input.fields),
+    doneAt: null,
+    doneBy: null,
     createdBy: viewer,
     createdAt: new Date().toISOString(),
     deletedAt: null,

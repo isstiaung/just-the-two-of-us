@@ -79,6 +79,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     stars: input.stars ? 1 : 0,
     blind: input.blind ? 1 : 0,
     pinned: input.pinned ? 1 : 0,
+    ticks: input.ticks ? 1 : 0,
   };
   await db.update(lists).set(changes).where(eq(lists.id, id));
   return NextResponse.json(listView({ ...row, ...changes }));

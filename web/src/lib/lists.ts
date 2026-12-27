@@ -15,6 +15,8 @@ export type ListView = {
   blind: boolean;
   // Shown in the menu under its own title.
   pinned: boolean;
+  // Each item has a checkbox: one tick, shared by both people.
+  ticks: boolean;
   createdBy: string | null;
   createdAt: string;
   deletedAt?: string | null;
@@ -27,6 +29,9 @@ export type ItemView = {
   label: string | null;
   note: string | null;
   fields: Record<string, string>;
+  // On a list with checkboxes: when it was ticked off and by whom, or null.
+  doneAt?: string | null;
+  doneBy?: string | null;
   createdBy: string | null;
   createdAt: string;
   deletedAt?: string | null;
@@ -53,12 +58,13 @@ export const LIMITS = {
 
 // Starting points offered when making a list. A preset is only a filled-in
 // form: nothing about a list depends on which one it started from.
-export type Preset = Pick<ListView, 'title' | 'emoji' | 'labels' | 'fields' | 'stars' | 'blind'>;
+export type Preset = Pick<ListView, 'title' | 'emoji' | 'labels' | 'fields' | 'stars' | 'blind' | 'ticks'>;
 export const PRESETS: Preset[] = [
-  { title: 'Places to eat', emoji: '🍜', labels: ['want to go', 'been'], fields: ['Area', 'Link'], stars: true, blind: false },
-  { title: 'Films and shows', emoji: '🎬', labels: ['film', 'series'], fields: ['Where to watch'], stars: true, blind: true },
-  { title: 'Trips', emoji: '🧭', labels: ['someday', 'planning', 'done'], fields: ['When', 'Link'], stars: true, blind: true },
-  { title: '', emoji: null, labels: [], fields: [], stars: true, blind: true },
+  { title: 'Places to eat', emoji: '🍜', labels: ['want to go', 'been'], fields: ['Area', 'Link'], stars: true, blind: false, ticks: false },
+  { title: 'Films and shows', emoji: '🎬', labels: ['film', 'series'], fields: ['Where to watch'], stars: true, blind: true, ticks: false },
+  { title: 'Trips', emoji: '🧭', labels: ['someday', 'planning', 'done'], fields: ['When', 'Link'], stars: true, blind: true, ticks: false },
+  { title: 'Shopping', emoji: '🛒', labels: [], fields: [], stars: false, blind: false, ticks: true },
+  { title: '', emoji: null, labels: [], fields: [], stars: true, blind: true, ticks: false },
 ];
 
 // "a, b ,, c" -> ['a', 'b', 'c'], trimmed, no repeats, cut to the limits.

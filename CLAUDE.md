@@ -104,6 +104,7 @@ just-the-two-of-us/
 │   │   │       ├── items/route.ts          # GET ?deleted=1 (the Trash)
 │   │   │       ├── items/[id]/route.ts     # PATCH what it says, DELETE (soft); …/restore/route.ts POST
 │   │   │       ├── items/[id]/rating/route.ts # POST upsert this person's 1–5 stars
+│   │   │       ├── items/[id]/done/route.ts # POST tick something off, or untick it
 │   │   │       ├── x/[ext]/[[...path]]/route.ts # Handed to an extension's server.ts
 │   │   │       ├── upload/route.ts         # POST media → R2
 │   │   │       └── media/[key]/route.ts    # GET the file itself, from R2 (Range + ETag)
@@ -172,7 +173,8 @@ just-the-two-of-us/
 │   ├── tailwind.config.cjs
 │   └── package.json
 ├── migrations/
-│   └── 0001_initial.sql                     # the whole schema; later changes are new numbered files, additive
+│   ├── 0001_initial.sql                     # the whole schema; later changes are new numbered files, additive
+│   └── 0002_ticks.sql                       # lists.ticks, list_items.done_at / done_by
 ├── .github/                                # bug-report form; PR workflow (types, tests, build)
 ├── README.md · CONTRIBUTING.md · SECURITY.md · LICENSE
 ├── EXTENSIONS.md
@@ -237,6 +239,7 @@ CREATE TABLE lists (
   stars INTEGER NOT NULL DEFAULT 1,    -- 1 = each person rates items 1–5
   blind INTEGER NOT NULL DEFAULT 1,    -- 1 = the other's stars stay hidden until you rate
   pinned INTEGER NOT NULL DEFAULT 0,   -- 1 = shown in the menu under its own title
+  ticks INTEGER NOT NULL DEFAULT 0,    -- 1 = each item has a checkbox (one tick, shared)
   created_by TEXT,
   created_at TEXT NOT NULL,
   deleted_at TEXT
@@ -250,6 +253,8 @@ CREATE TABLE list_items (
   label TEXT,                          -- one of the list's labels, or null
   note TEXT,
   fields TEXT NOT NULL DEFAULT '{}',
+  done_at TEXT,                        -- ticked off: when, and
+  done_by TEXT,                        -- by whom; null = not ticked
   created_by TEXT,
   created_at TEXT NOT NULL,
   deleted_at TEXT
@@ -453,7 +458,8 @@ GET    /api/lists[?deleted=1]    → every list, oldest first, each with { total
                                     (awaiting = items the viewer has not rated; 0 without stars)
 POST   /api/lists                → { title, emoji?, labels?: text[] (≤8), fields?: text[] (≤6),
                                     stars?: bool (default true), blind?: bool (default true;
-                                    always false without stars), pinned?: bool (default false) }
+                                    always false without stars), pinned?: bool (default false),
+                                    ticks?: bool (default false) }
 GET    /api/lists/:id            → { list, items[] } newest first; each item carries
                                     { votes, avg, revealed, theyRated, commentCount }. On a blind
                                     list, votes/avg come back empty until the viewer has rated
@@ -470,6 +476,9 @@ PATCH  /api/items/:id            → { title?, label?, note?, fields? } changes 
                                     added it and when are untouched
 DELETE /api/items/:id            → soft-delete (stars and comments kept)
 POST   /api/items/:id/restore    → bring it back
+POST   /api/items/:id/done       → { done: bool } ticks or unticks → { doneAt, doneBy }. One tick,
+                                    shared; ticking again keeps the first. 404 on a list without
+                                    checkboxes
 POST   /api/items/:id/rating     → upsert current person's stars { rating: 1-5 }
                                     → { votes: {role:rating}, avg }; 404 on a list without stars
 
@@ -504,7 +513,7 @@ sees on their next load.
 
 A list is whatever the two of them are deciding on together. Either person
 makes one from the Lists page (a few starting points — places to eat, films
-and shows, trips — or from nothing) and can change its settings later:
+and shows, trips, shopping — or from nothing) and can change its settings later:
 
 - **title** and optional **emoji**;
 - **labels** — at most one per item ("want to go" / "been"); they become the
@@ -514,6 +523,10 @@ and shows, trips — or from nothing) and can change its settings later:
   "Link"); a value that is a whole web address shows as a link;
 - **stars** — each person rates every item 1–5;
 - **blind** — the other person's stars stay hidden until you rate (below);
+- **ticks** — each item gets a checkbox, for shopping, packing, errands.
+  There is one tick per item, shared: either person ticks or unticks it, and
+  the card says who ticked it. On the list's page what is ticked off sinks
+  below what is not, in whichever sort is on;
 - **pinned** — the list appears in the menu under its own title, and its
   latest three items on Home.
 
