@@ -186,7 +186,7 @@ just-the-two-of-us/
 │   ├── cloudflare.config.ts                # The Worker: name, bindings (DB, MEDIA), secrets
 │   ├── vite.config.ts                      # vinext + Cloudflare plugins
 │   ├── next.config.js
-│   ├── tailwind.config.cjs
+│   ├── tailwind.config.cjs                 # colour classes → CSS variables (light and dark in globals.css)
 │   └── package.json
 ├── migrations/
 │   ├── 0001_initial.sql                     # the whole schema; later changes are new numbered files, additive
@@ -650,6 +650,17 @@ One warm, personal, responsive design for both people (the old dark "publisher"
 theme is gone).
 
 - Light cream background (`cream-100` / `cream-50`), warm accent (`warm-600`).
+- **Dark follows the device.** Every colour the app is drawn in (`white`,
+  `gray-*`, `cream-*`, `warm-*`) is a CSS variable: `tailwind.config.cjs`
+  maps the class names to `--c-*`, and `globals.css` sets them once for
+  light and once under `prefers-color-scheme: dark` (a brown-black page,
+  cards a step lighter, the gray scale turned over so `gray-800` is still
+  "strong ink"). No component has a `dark:` class and there is no switch in
+  the app. So: use those class names and a new screen is right in both;
+  `bg-white` means "the card surface", `text-white` stays white (it sits on
+  a button or a photo). A colour from outside the set (the label chips'
+  pink/blue/amber/emerald/violet, `text-red-500`) needs its dark value added
+  to the block in `globals.css`.
 - Serif (Crimson Text) for titles/content headings; sans (DM Sans) for chrome.
 - Rounded cards, soft shadows, generous whitespace.
 - Mobile-first; containers cap at a comfortable reading width and scale up on

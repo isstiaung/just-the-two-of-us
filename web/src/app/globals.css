@@ -2,6 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Every colour the app is drawn in, as "R G B" (tailwind.config.cjs turns
+   each into a colour class). The light set is the app as designed: Tailwind's
+   own white and grays, the cream background, the warm accent. */
+:root {
+  color-scheme: light dark;
+
+  --c-white: 255 255 255;
+  --c-gray-50: 249 250 251;
+  --c-gray-100: 243 244 246;
+  --c-gray-200: 229 231 235;
+  --c-gray-300: 209 213 219;
+  --c-gray-400: 156 163 175;
+  --c-gray-500: 107 114 128;
+  --c-gray-600: 75 85 99;
+  --c-gray-700: 55 65 81;
+  --c-gray-800: 31 41 55;
+  --c-gray-900: 17 24 39;
+  --c-cream-50: 255 250 245;
+  --c-cream-100: 255 248 240;
+  --c-cream-200: 255 240 224;
+  --c-warm-500: 212 149 106;
+  --c-warm-600: 192 125 82;
+  --c-warm-700: 168 102 61;
+}
+
+/* Dark follows the device's own setting; there is no switch in the app. The
+   same warmth, turned down: a brown-black page, cards a step lighter, and the
+   ink scale turned over so "strong" is light and "faint" is dim. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-white: 41 35 31;
+    --c-gray-50: 42 37 33;
+    --c-gray-100: 58 51 46;
+    --c-gray-200: 74 66 59;
+    --c-gray-300: 103 93 85;
+    --c-gray-400: 154 143 133;
+    --c-gray-500: 173 162 152;
+    --c-gray-600: 194 184 174;
+    --c-gray-700: 214 205 196;
+    --c-gray-800: 235 228 220;
+    --c-gray-900: 246 240 233;
+    --c-cream-50: 35 30 26;
+    --c-cream-100: 27 23 20;
+    --c-cream-200: 47 40 35;
+    --c-warm-500: 212 149 106;
+    --c-warm-600: 196 130 88;
+    --c-warm-700: 219 157 116;
+  }
+
+  /* The few colours that are not part of the set above. Label chips are a
+     pale tint with dark words; in the dark, a dim tint with pale words. */
+  .bg-pink-50 { background-color: rgb(236 72 153 / 0.16); }
+  .text-pink-600, .text-pink-500 { color: rgb(249 168 212); }
+  .bg-blue-50 { background-color: rgb(59 130 246 / 0.16); }
+  .text-blue-600, .text-blue-500 { color: rgb(147 197 253); }
+  .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+  .text-amber-700, .text-amber-600 { color: rgb(252 211 77); }
+  .bg-emerald-50 { background-color: rgb(16 185 129 / 0.16); }
+  .text-emerald-700, .text-emerald-600 { color: rgb(110 231 183); }
+  .bg-violet-50 { background-color: rgb(139 92 246 / 0.18); }
+  .text-violet-700, .text-violet-600 { color: rgb(196 181 253); }
+  .text-red-500 { color: rgb(248 113 113); }
+}
+
 @layer base {
   body {
     @apply font-sans text-gray-800 antialiased;
