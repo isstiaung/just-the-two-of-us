@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import type { Entry } from '@/lib/schema';
 import { formatDistanceToNow } from 'date-fns';
 import PhotoGrid from './PhotoGrid';
 import { momentCaption } from '@/lib/moments';
 import ReactionBar from './ReactionBar';
 import Comments from './Comments';
+import EditWords from '../EditWords';
 import type { ReactionMap } from '@/lib/shared';
 import type { Role } from '@/lib/useMe';
 
@@ -20,11 +22,15 @@ export default function NoticingCard({
   entry,
   myRole,
   onDeleted,
+  onEdited,
 }: {
   entry: MomentEntry;
   myRole?: Role | null;
   onDeleted?: (id: string) => void;
+  // Given where the caption may be changed (the Moments page): shows Edit.
+  onEdited?: (entry: MomentEntry) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const { caption, note } = momentCaption(entry);
   const photos =
     entry.mediaKeys && entry.mediaKeys.length > 0
@@ -54,8 +60,20 @@ export default function NoticingCard({
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
+            {editing && onEdited && (
+              <EditWords
+                entry={entry}
+                caption={caption}
+                onCancel={() => setEditing(false)}
+                onSaved={(saved) => {
+                  setEditing(false);
+                  onEdited({ ...entry, ...saved });
+                }}
+              />
+            )}
+
             {/* The caption — typed into the form, whatever kind of moment */}
-            {caption && (
+            {!editing && caption && (
               <p
                 className={`font-serif text-gray-800 leading-relaxed ${
                   entry.contentType === 'text' ? 'text-lg' : 'text-base'
@@ -83,7 +101,18 @@ export default function NoticingCard({
             )}
           </div>
 
-          {onDeleted && (
+          {onEdited && !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="text-gray-300 hover:text-gray-500 transition-colors text-sm shrink-0"
+              title="Edit"
+              aria-label="Edit this moment"
+            >
+              ✎
+            </button>
+          )}
+          {onDeleted && !editing && (
             <button
               onClick={remove}
               className="text-gray-300 hover:text-red-400 transition-colors text-sm shrink-0"

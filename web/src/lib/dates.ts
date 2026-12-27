@@ -11,6 +11,32 @@ export function isIsoDay(s: unknown): s is string {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
+export type DateInput = { title: string; date: string; repeats: boolean; note: string | null };
+
+export const MAX_DATE_TITLE = 120;
+
+// What a shared date may hold, checked the same way on add and on edit. With
+// `base` (the date as it is now) only what is sent changes. Returns the
+// cleaned values, or a message saying what is wrong.
+export function readDateInput(body: any, base?: DateInput): DateInput | string {
+  const sent = (key: string) => !base || (body != null && Object.prototype.hasOwnProperty.call(body, key));
+
+  const title = sent('title') ? (typeof body?.title === 'string' ? body.title.trim() : '') : base!.title;
+  if (!title) return 'title is required';
+  if (title.length > MAX_DATE_TITLE) return 'title is too long';
+
+  const date = sent('date') ? body?.date : base!.date;
+  if (!isIsoDay(date)) return 'date must be YYYY-MM-DD';
+
+  const repeats = sent('repeats') ? (body?.repeats === undefined ? true : !!body.repeats) : base!.repeats;
+  const note = sent('note')
+    ? typeof body?.note === 'string' && body.note.trim()
+      ? body.note.trim()
+      : null
+    : base!.note;
+  return { title, date, repeats, note };
+}
+
 export function todayIso(now: Date = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');

@@ -2,26 +2,18 @@
 
 import { useState } from 'react';
 import { todayIso } from '@/lib/dates';
-
-const inputClass =
-  'w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 ' +
-  'placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-warm-500/30 ' +
-  'focus:border-warm-500 transition-all';
+import DateFields, { type DateDraft } from './DateFields';
 
 export default function AddDate({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(todayIso());
-  const [repeats, setRepeats] = useState(true);
-  const [note, setNote] = useState('');
+  const blank = (): DateDraft => ({ title: '', date: todayIso(), repeats: true, note: '' });
+  const [draft, setDraft] = useState<DateDraft>(blank);
+  const { title, date, repeats, note } = draft;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   function reset() {
-    setTitle('');
-    setDate(todayIso());
-    setRepeats(true);
-    setNote('');
+    setDraft(blank());
     setError('');
   }
 
@@ -64,56 +56,7 @@ export default function AddDate({ onAdded }: { onAdded: () => void }) {
       onSubmit={submit}
       className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3"
     >
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="What is it? — our anniversary, the trip…"
-        autoFocus
-        maxLength={120}
-        className={inputClass}
-      />
-
-      <input
-        type="date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-        className={inputClass}
-        required
-      />
-
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={() => setRepeats(true)}
-          className={`flex-1 py-3 rounded-xl font-medium transition-colors ${
-            repeats
-              ? 'bg-warm-600 text-white'
-              : 'bg-cream-50 text-gray-500 border border-gray-200 hover:border-gray-300'
-          }`}
-        >
-          Every year
-        </button>
-        <button
-          type="button"
-          onClick={() => setRepeats(false)}
-          className={`flex-1 py-3 rounded-xl font-medium transition-colors ${
-            !repeats
-              ? 'bg-warm-600 text-white'
-              : 'bg-cream-50 text-gray-500 border border-gray-200 hover:border-gray-300'
-          }`}
-        >
-          Just once
-        </button>
-      </div>
-
-      <input
-        type="text"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="A note (optional)"
-        className={inputClass}
-      />
+      <DateFields draft={draft} onChange={setDraft} />
 
       {error && (
         <p className="text-sm text-red-500" role="alert">

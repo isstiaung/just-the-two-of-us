@@ -56,7 +56,9 @@ export default function SongsPage() {
         ) : (
           <div className="space-y-4">
             {songs.map((entry) => (
-              <SongCard key={entry.id} entry={entry} myRole={myRole} onDeleted={handleDeleted} />
+              <SongCard key={entry.id} entry={entry} myRole={myRole} onDeleted={handleDeleted}
+                onEdited={(saved) => setSongs((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))}
+              />
             ))}
           </div>
         )}

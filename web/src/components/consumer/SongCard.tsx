@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import type { Entry } from '@/lib/schema';
 import { formatDistanceToNow } from 'date-fns';
 import ReactionBar from './ReactionBar';
 import Comments from './Comments';
+import EditWords from '../EditWords';
 import type { ReactionMap } from '@/lib/shared';
 import type { Role } from '@/lib/useMe';
 import { isWebLink, songEmbed } from '@/lib/songEmbed';
@@ -26,11 +28,15 @@ export default function SongCard({
   entry,
   myRole,
   onDeleted,
+  onEdited,
 }: {
   entry: SongEntry;
   myRole?: Role | null;
   onDeleted?: (id: string) => void;
+  // Given where the song may be changed (the Songs page): shows Edit.
+  onEdited?: (entry: SongEntry) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const domain = getSongDomain(entry.content);
   const embed = songEmbed(entry.content);
   const timeAgo = formatDistanceToNow(new Date(entry.createdAt), {
@@ -70,7 +76,18 @@ export default function SongCard({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-3">
+      {editing && onEdited && (
+        <EditWords
+          entry={entry}
+          onCancel={() => setEditing(false)}
+          onSaved={(saved) => {
+            setEditing(false);
+            onEdited({ ...entry, ...saved });
+          }}
+        />
+      )}
+
+      <div className={editing ? 'hidden' : 'flex items-start justify-between gap-3'}>
         {isWebLink(entry.content) ? (
           <a
             href={entry.content}
@@ -88,18 +105,31 @@ export default function SongCard({
         ) : (
           <span className="text-gray-500 break-all">{entry.content}</span>
         )}
-        {onDeleted && (
-          <button
-            onClick={remove}
-            className="text-gray-300 hover:text-red-400 transition-colors text-sm shrink-0"
-            title="Remove"
-          >
-            ✕
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {onEdited && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="text-gray-300 hover:text-gray-500 transition-colors text-sm shrink-0"
+              title="Edit"
+              aria-label="Edit this song"
+            >
+              ✎
+            </button>
+          )}
+          {onDeleted && (
+            <button
+              onClick={remove}
+              className="text-gray-300 hover:text-red-400 transition-colors text-sm"
+              title="Remove"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
-      {entry.note && (
+      {!editing && entry.note && (
         <p className="mt-3 font-serif text-gray-600 italic text-sm leading-relaxed">
           &ldquo;{entry.note}&rdquo;
         </p>

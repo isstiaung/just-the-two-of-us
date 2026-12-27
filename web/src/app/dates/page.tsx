@@ -65,6 +65,7 @@ export default function DatesPage() {
                 item={item}
                 today={today}
                 onDeleted={(id) => setItems((prev) => prev.filter((d) => d.id !== id))}
+                onEdited={(saved) => setItems((prev) => prev.map((d) => (d.id === saved.id ? { ...d, ...saved } : d)))}
               />
             ))}
           </div>
