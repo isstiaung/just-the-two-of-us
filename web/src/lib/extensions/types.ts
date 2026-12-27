@@ -32,4 +32,9 @@ export type ServerExtension = {
   // into data.json under extensions.<id>. Give only what `role` may see, and
   // nothing that has been removed.
   exportData?: (context: { role: Role }) => Promise<unknown> | unknown;
+  // The other direction: `data` is what exportData once gave, read back from
+  // a downloaded copy on the Import page. Add what is missing and leave what
+  // is there alone; check it as you would anything a browser sends. What it
+  // answers (say, how many were added) is passed back to the page.
+  importData?: (data: unknown, context: { role: Role }) => Promise<unknown> | unknown;
 };

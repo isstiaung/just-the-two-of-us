@@ -12,9 +12,9 @@ import { itemView, listView } from './listsDb';
 import { isAppMediaKey } from './mediaKeys';
 import { serverExtensions } from './extensions/server';
 import type { Role } from './auth';
+import { EXPORT_FORMAT, EXPORT_VERSION } from './shared';
 
-export const EXPORT_FORMAT = 'two-of-us-export';
-export const EXPORT_VERSION = 1;
+export { EXPORT_FORMAT, EXPORT_VERSION };
 
 const group = <T>(rows: T[], key: (row: T) => string) => {
   const map = new Map<string, T[]>();

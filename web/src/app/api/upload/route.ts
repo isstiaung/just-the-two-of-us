@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { putMedia } from '@/lib/r2';
 import { v4 as uuid } from 'uuid';
+import { MAX_UPLOAD_BYTES, MIME_BY_EXT } from '@/lib/shared';
 
 export const dynamic = 'force-dynamic';
-
-const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
 
 type Plan = { key: string; contentType: string } | { error: string; status: number };
 
@@ -69,12 +68,6 @@ const EXT_BY_MIME: Record<string, string> = {
   'image/png': 'png',
   'image/heic': 'heic',
   'image/webp': 'webp',
-};
-const MIME_BY_EXT: Record<string, string> = {
-  webm: 'audio/webm', m4a: 'audio/mp4', mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg',
-  wav: 'audio/wav', aac: 'audio/aac', amr: 'audio/amr', caf: 'audio/x-caf',
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heif',
-  webp: 'image/webp', gif: 'image/gif',
 };
 
 // Browser recordings arrive as "recording" with no extension; pick one from

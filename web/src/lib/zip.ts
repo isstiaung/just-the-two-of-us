@@ -94,3 +94,65 @@ export function zip(entries: ZipEntry[], when: Date = new Date()): Blob {
 
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/zip' });
 }
+
+// ---- Reading one back ----
+
+export class NotAZip extends Error {}
+
+export type ZipFile = { name: string; size: number; blob: () => Promise<Blob> };
+
+// The files in a zip, each read only when asked for. Reads what zip() above
+// writes, and also a copy that was unpacked and zipped again by a computer
+// (those are compressed, which the browser can undo itself).
+export async function unzip(file: Blob): Promise<ZipFile[]> {
+  // The list of files sits at the end, after a comment of at most 65,535 bytes.
+  const tailSize = Math.min(file.size, 22 + 0xffff);
+  const tail = new DataView(await file.slice(file.size - tailSize).arrayBuffer());
+  let end = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i--) {
+    if (tail.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new NotAZip('Not a zip file');
+  const count = tail.getUint16(end + 10, true);
+  const size = tail.getUint32(end + 12, true);
+  const offset = tail.getUint32(end + 16, true);
+  if (count === MAX_FILES || offset === MAX_BYTES || size === MAX_BYTES) throw new ZipTooBig('Too big to read here');
+
+  const table = new DataView(await file.slice(offset, offset + size).arrayBuffer());
+  const decoder = new TextDecoder();
+  const files: ZipFile[] = [];
+  let at = 0;
+  for (let n = 0; n < count; n++) {
+    if (at + 46 > table.byteLength || table.getUint32(at, true) !== 0x02014b50) throw new NotAZip('Damaged zip file');
+    const method = table.getUint16(at + 10, true);
+    const packed = table.getUint32(at + 20, true);
+    const unpacked = table.getUint32(at + 24, true);
+    const nameLength = table.getUint16(at + 28, true);
+    const skip = table.getUint16(at + 30, true) + table.getUint16(at + 32, true);
+    const local = table.getUint32(at + 42, true);
+    const name = decoder.decode(new Uint8Array(table.buffer, at + 46, nameLength));
+    at += 46 + nameLength + skip;
+    if (name.endsWith('/')) continue; // a folder
+    if (packed === MAX_BYTES || local === MAX_BYTES) throw new ZipTooBig('Too big to read here');
+
+    files.push({
+      name,
+      size: unpacked,
+      blob: async () => {
+        const head = new DataView(await file.slice(local, local + 30).arrayBuffer());
+        if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw new NotAZip('Damaged zip file');
+        const start = local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+        const data = file.slice(start, start + packed);
+        if (method === 0) return data;
+        if (method === 8 && typeof DecompressionStream !== 'undefined') {
+          return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        }
+        throw new NotAZip('Packed in a way this cannot read');
+      },
+    });
+  }
+  return files;
+}
