@@ -22,6 +22,7 @@ export function listView(row: List): ListView {
     stars: !!row.stars,
     blind: !!row.stars && !!row.blind,
     pinned: !!row.pinned,
+    ticks: !!row.ticks,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     deletedAt: row.deletedAt,
@@ -48,6 +49,8 @@ export function itemView(row: ListItem) {
     label: row.label,
     note: row.note,
     fields: itemFields(row.fields),
+    doneAt: row.doneAt ?? null,
+    doneBy: row.doneBy ?? null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     deletedAt: row.deletedAt,
@@ -98,6 +101,7 @@ export type ListInput = {
   stars: boolean;
   blind: boolean;
   pinned: boolean;
+  ticks: boolean;
 };
 
 // Returns the cleaned settings, or a message saying what is wrong.
@@ -118,7 +122,7 @@ export function readListInput(body: any, base?: ListInput): ListInput | string {
   const fields = has('fields') ? cleanStrings(body.fields, LIMITS.fields, LIMITS.field) : base?.fields ?? [];
   if (!fields) return `Up to ${LIMITS.fields} short extra fields`;
 
-  const flag = (key: 'stars' | 'blind' | 'pinned', fallback: boolean) =>
+  const flag = (key: 'stars' | 'blind' | 'pinned' | 'ticks', fallback: boolean) =>
     has(key) ? body[key] === true : fallback;
   const stars = flag('stars', base?.stars ?? true);
   return {
@@ -130,6 +134,7 @@ export function readListInput(body: any, base?: ListInput): ListInput | string {
     // Hidden stars only mean something when there are stars.
     blind: stars && flag('blind', base?.blind ?? true),
     pinned: flag('pinned', base?.pinned ?? false),
+    ticks: flag('ticks', base?.ticks ?? false),
   };
 }
 

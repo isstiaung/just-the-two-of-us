@@ -49,6 +49,7 @@ export default function ListForm({
   const [stars, setStars] = useState(list?.stars ?? true);
   const [blind, setBlind] = useState(list?.blind ?? true);
   const [pinned, setPinned] = useState(list?.pinned ?? false);
+  const [ticks, setTicks] = useState(list?.ticks ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -59,6 +60,7 @@ export default function ListForm({
     setFields(preset.fields.join(', '));
     setStars(preset.stars);
     setBlind(preset.blind);
+    setTicks(preset.ticks);
   }
 
   async function submit(e: React.FormEvent) {
@@ -78,6 +80,7 @@ export default function ListForm({
           stars,
           blind: stars && blind,
           pinned,
+          ticks,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -157,6 +160,9 @@ export default function ListForm({
             Keep the other person’s stars hidden until you have rated it yourself
           </Toggle>
         )}
+        <Toggle checked={ticks} onChange={setTicks}>
+          Tick things off when they are done
+        </Toggle>
         <Toggle checked={pinned} onChange={setPinned}>
           Show it in the menu
         </Toggle>

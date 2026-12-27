@@ -6,6 +6,8 @@ import { POST as addTo } from '@/app/api/lists/[id]/items/route';
 import { GET as removedItems } from '@/app/api/items/route';
 import { DELETE as removeItem, PATCH as editItem } from '@/app/api/items/[id]/route';
 import { POST as restoreItem } from '@/app/api/items/[id]/restore/route';
+import { POST as tickItem } from '@/app/api/items/[id]/done/route';
+import { GET as exportAll } from '@/app/api/export/route';
 import { GET as me } from '@/app/api/me/route';
 import { request, params, json, createList, addItem, rate, openList, tick } from '@/test/helpers';
 
@@ -255,5 +257,63 @@ describe('list items', () => {
     // Something in the Trash cannot be changed.
     await removeItem(await request(`/api/items/${item.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: item.id }));
     expect(await status({ title: 'ok' })).toBe(404);
+  });
+});
+
+describe('ticking things off', () => {
+  const tick = async (id: string, done: unknown, as: Role | null = 'publisher') =>
+    tickItem(await request(`/api/items/${id}/done`, { as, body: { done } }), params({ id }));
+
+  it('is a setting of the list, off unless asked for', async () => {
+    expect((await createList('publisher')).ticks).toBe(false);
+    const list = await createList('publisher', { title: 'Shopping', stars: false, ticks: true });
+    expect(list.ticks).toBe(true);
+    expect(await json(await patch(list.id, { title: 'Groceries' }))).toMatchObject({ title: 'Groceries', ticks: true });
+    expect((await json(await patch(list.id, { ticks: false }))).ticks).toBe(false);
+  });
+
+  it('ticks and unticks one shared checkbox, remembering who ticked it first', async () => {
+    const list = await createList('publisher', { title: 'Shopping', stars: false, ticks: true });
+    const milk = await addItem('publisher', list.id, 'Milk');
+    expect(milk).toMatchObject({ doneAt: null, doneBy: null });
+
+    const first = await json(await tick(milk.id, true, 'consumer'));
+    expect(first.doneBy).toBe('consumer');
+    expect(Date.parse(first.doneAt)).not.toBeNaN();
+    // The other person sees it ticked; ticking again changes nothing.
+    expect((await openList('publisher', list.id)).items[0]).toMatchObject(first);
+    expect(await json(await tick(milk.id, true, 'publisher'))).toEqual(first);
+
+    expect(await json(await tick(milk.id, false, 'publisher'))).toEqual({ doneAt: null, doneBy: null });
+    expect((await openList('consumer', list.id)).items[0]).toMatchObject({ doneAt: null, doneBy: null });
+  });
+
+  it('keeps a tick through an edit, a trip to the Trash, and into a downloaded copy', async () => {
+    const list = await createList('publisher', { title: 'Shopping', stars: false, ticks: true });
+    const milk = await addItem('publisher', list.id, 'Milk');
+    const ticked = await json(await tick(milk.id, true));
+    await editItem(await request(`/api/items/${milk.id}`, { method: 'PATCH', as: 'consumer', body: { title: 'Oat milk' } }), params({ id: milk.id }));
+    await removeItem(await request(`/api/items/${milk.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: milk.id }));
+    await restoreItem(await request(`/api/items/${milk.id}/restore`, { method: 'POST', as: 'publisher' }), params({ id: milk.id }));
+    expect((await openList('publisher', list.id)).items[0]).toMatchObject({ title: 'Oat milk', ...ticked });
+
+    const copy = await json(await exportAll(await request('/api/export', { as: 'publisher' })));
+    const saved = copy.lists.find((l: any) => l.id === list.id);
+    expect(saved.ticks).toBe(true);
+    expect(saved.items[0]).toMatchObject({ title: 'Oat milk', ...ticked });
+  });
+
+  it('refuses a list without checkboxes, a bad answer, something removed, and nobody', async () => {
+    const plain = await createList('publisher');
+    const item = await addItem('publisher', plain.id, 'Noodle bar');
+    expect((await tick(item.id, true)).status).toBe(404);
+
+    const list = await createList('publisher', { title: 'Shopping', ticks: true });
+    const milk = await addItem('publisher', list.id, 'Milk');
+    expect((await tick(milk.id, 'yes')).status).toBe(400);
+    expect((await tick(milk.id, true, null)).status).toBe(401);
+    expect((await tick('nope', true)).status).toBe(404);
+    await removeItem(await request(`/api/items/${milk.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: milk.id }));
+    expect((await tick(milk.id, true)).status).toBe(404);
   });
 });

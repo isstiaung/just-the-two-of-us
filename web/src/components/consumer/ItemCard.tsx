@@ -47,6 +47,7 @@ export default function ItemCard({
   onDeleted,
   onEdited,
   onVoted,
+  onTicked,
 }: {
   list: ListView;
   item: ItemView;
@@ -57,24 +58,29 @@ export default function ItemCard({
   // Given where the card may be changed (the list's own page): shows Edit.
   onEdited?: (saved: EditedItem) => void;
   onVoted?: (id: string, votes: Record<string, number>, avg: number | null) => void;
+  onTicked?: (id: string, doneAt: string | null, doneBy: string | null) => void;
 }) {
   const otherRole: Role = myRole === 'publisher' ? 'consumer' : 'publisher';
   const [votes, setVotes] = useState<Record<string, number>>(item.votes);
   const [avg, setAvg] = useState<number | null>(item.avg);
   const [revealed, setRevealed] = useState(item.revealed);
   const [rateError, setRateError] = useState('');
+  const [done, setDone] = useState<{ at: string; by: string | null } | null>(
+    item.doneAt ? { at: item.doneAt, by: item.doneBy ?? null } : null
+  );
   const [editing, setEditing] = useState(false);
 
   // The list this card sits in can be reloaded (after adding something, say)
   // with newer ratings from the other person. Take those in — state copied
   // once at mount would go on showing the old ones.
-  const fromServer = JSON.stringify([item.votes, item.avg, item.revealed]);
+  const fromServer = JSON.stringify([item.votes, item.avg, item.revealed, item.doneAt ?? null, item.doneBy ?? null]);
   const [synced, setSynced] = useState(fromServer);
   if (synced !== fromServer) {
     setSynced(fromServer);
     setVotes(item.votes);
     setAvg(item.avg);
     setRevealed(item.revealed);
+    setDone(item.doneAt ? { at: item.doneAt, by: item.doneBy ?? null } : null);
   }
 
   const myRating = votes[myRole] ?? 0;
@@ -111,6 +117,30 @@ export default function ItemCard({
     }
   }
 
+  async function tick() {
+    const before = done;
+    const next = !done;
+    setRateError('');
+    setDone(next ? { at: new Date().toISOString(), by: myRole } : null); // optimistic
+    try {
+      const res = await fetch(`/api/items/${item.id}/done`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ done: next }),
+      });
+      if (!res.ok) throw new Error('not saved');
+      const data = await res.json();
+      setDone(data.doneAt ? { at: data.doneAt, by: data.doneBy ?? null } : null);
+      onTicked?.(item.id, data.doneAt ?? null, data.doneBy ?? null);
+    } catch {
+      // Not saved: put the tick back as it was.
+      setDone(before);
+      setRateError('Couldn’t save that tick — try again?');
+    }
+  }
+
+  const tickedBy = done?.by === 'publisher' || done?.by === 'consumer' ? PEOPLE[done.by] : null;
+
   async function remove() {
     if (!confirm(`Remove "${item.title}"?`)) return;
     const res = await fetch(`/api/items/${item.id}`, { method: 'DELETE' }).catch(() => null);
@@ -138,7 +168,32 @@ export default function ItemCard({
   return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col h-full">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-serif text-2xl font-semibold text-gray-800 break-words min-w-0">{item.title}</h3>
+        <div className="flex items-baseline gap-3 min-w-0">
+          {list.ticks && (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={!!done}
+              aria-label={`${item.title}, done`}
+              onClick={tick}
+              className={`h-6 w-6 shrink-0 self-center rounded-md border text-sm leading-none flex items-center
+                          justify-center transition-colors ${
+                            done
+                              ? 'bg-warm-600 border-warm-600 text-white'
+                              : 'border-gray-300 text-transparent hover:border-warm-500'
+                          }`}
+            >
+              ✓
+            </button>
+          )}
+          <h3
+            className={`font-serif text-2xl font-semibold break-words min-w-0 ${
+              list.ticks && done ? 'text-gray-400 line-through decoration-1' : 'text-gray-800'
+            }`}
+          >
+            {item.title}
+          </h3>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           {item.label && (
             <span
@@ -254,6 +309,7 @@ export default function ItemCard({
       <div className="mt-auto">
         <p className="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
           {author ? `Added by ${author} · ${timeAgo}` : `Added ${timeAgo}`}
+          {list.ticks && done ? ` · ticked off${tickedBy ? ` by ${tickedBy}` : ''}` : ''}
         </p>
       </div>
     </div>
