@@ -22,7 +22,7 @@ The people and places in these pictures are made up.
 ## What's in it
 
 - **Moments.** A note, up to six photos, or a voice note: "I saw this and
-  thought of you."
+  thought of you." When there are many, jump straight to any month.
 - **Songs.** Paste a Spotify, YouTube or Apple Music link and it plays in the
   page.
 - **Lists.** Places to eat, films to watch, trips to take, anything you are
@@ -31,9 +31,20 @@ The people and places in these pictures are made up.
   five, and on a list you mark as blind **you can't see the other's stars
   until you've given your own**, so neither of you leans on the other. A
   filter shows what you both love. A list can be pinned to the menu under its
-  own name.
+  own name, and can have checkboxes, for the kind you tick off: shopping,
+  packing, errands.
 - **Dates.** Anniversaries and one-off days, with a countdown to the next one.
 - **Reactions and comments** on everything.
+- **Change it later.** A caption, a song's link, a date, anything on a list:
+  either of you can edit it.
+- **New since you last looked.** A dot in the menu and a line on Home when the
+  other has added something. It is yours alone: neither of you is ever told
+  when, or whether, the other has looked.
+- **Search.** One box across moments, songs, lists and dates.
+- **Looking back.** What you added on this day in earlier years, and a page
+  for each year: how much, the busiest month, the moments that drew the
+  most, what you both loved. All of it is counted; none of it is written by
+  a machine.
 - **Nothing is deleted for good.** Removing something moves it to the Trash,
   and either of you can bring it back.
 - **A copy to keep.** One button downloads everything you have added, photos
