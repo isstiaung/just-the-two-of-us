@@ -76,6 +76,24 @@ const extension: ServerExtension = {
 export default extension;
 ```
 
+#### What it keeps, in a downloaded copy
+
+The Download page saves everything the two of you have added as one zip. An
+extension with data of its own can add it by giving `exportData`:
+
+```ts
+const extension: ServerExtension = {
+  async exportData({ role }) {
+    return { notes: await liveNotes() };
+  },
+};
+```
+
+Whatever it returns (anything JSON can hold) goes into the copy's `data.json`
+under `extensions.<id>`. Follow the app's own rules there: leave out what has
+been removed, and give only what `role` is allowed to see. If it throws, the
+download fails and says so, rather than saving a copy with a part missing.
+
 An extension may import anything the app has (`@/lib/db` for the database,
 `@/lib/listsDb`, `@/lib/people`, and so on). The rule for the app holds for
 extensions too: anything that imports `@/lib/db` is server-only, so keep it

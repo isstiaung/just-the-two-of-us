@@ -218,6 +218,12 @@ export default function HomePage() {
                   )}
                 </Section>
               ))}
+
+            <p className="text-center text-xs text-gray-400 pt-2">
+              <a href="/download" className="hover:text-gray-600 underline underline-offset-2 transition-colors">
+                Download a copy of everything
+              </a>
+            </p>
           </>
         )}
       </main>

@@ -28,4 +28,8 @@ export type ServerExtension = {
     request: NextRequest,
     context: { path: string[]; role: Role }
   ) => Promise<Response | null> | Response | null;
+  // What it keeps, for the Download page: anything JSON can hold. It goes
+  // into data.json under extensions.<id>. Give only what `role` may see, and
+  // nothing that has been removed.
+  exportData?: (context: { role: Role }) => Promise<unknown> | unknown;
 };

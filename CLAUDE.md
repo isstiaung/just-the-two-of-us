@@ -80,6 +80,7 @@ just-the-two-of-us/
 │   │   │   ├── x/[ext]/[[...path]]/page.tsx # A section an extension adds
 │   │   │   ├── dates/page.tsx              # Dates: shared anniversaries, soonest first
 │   │   │   ├── trash/page.tsx              # Trash: removed entries, lists, list items, dates; Restore
+│   │   │   ├── download/page.tsx           # Download a copy: one zip, put together in the browser
 │   │   │   └── api/
 │   │   │       ├── auth/route.ts           # POST login (sets cookie)
 │   │   │       ├── logout/route.ts         # POST clears cookie
@@ -92,6 +93,7 @@ just-the-two-of-us/
 │   │   │       ├── entries/[id]/comments/route.ts # GET (locked on unrated blind-list items), POST add
 │   │   │       ├── comments/[id]/route.ts  # DELETE own comment (soft)
 │   │   │       ├── trash/route.ts          # GET removed entries
+│   │   │       ├── export/route.ts         # GET everything the viewer can see, as one object
 │   │   │       ├── entries/stats/route.ts  # GET totals per channel
 │   │   │       ├── feed/route.ts           # GET all entries (paginated)
 │   │   │       ├── feed/[channel]/route.ts # GET by channel (moments or songs)
@@ -125,6 +127,9 @@ just-the-two-of-us/
 │   │   │   ├── mediaKeys.ts                 # isAppMediaKey(): the one rule for valid R2 keys
 │   │   │   ├── shared.ts                    # Constants the browser and server share (never imports the db)
 │   │   │   ├── chunk.ts                     # inBatches(): keep IN (...) under D1's 100-param cap
+│   │   │   ├── exportData.ts                # buildExport(): what goes in a downloaded copy (server only)
+│   │   │   ├── backup.ts                    # buildBackup(): export + each media file → one zip (browser only)
+│   │   │   ├── zip.ts                       # zip(): a zip file written without compression; crc32()
 │   │   │   ├── uploadClip.ts                # uploadTo(): POST the file to /api/upload
 │   │   │   ├── recording.ts                 # startRecording(): a voice note from the microphone (browser only)
 │   │   │   ├── r2.ts                        # putMedia() / getMedia(): the R2 binding
@@ -462,6 +467,13 @@ POST   /api/items/:id/rating     → upsert current person's stars { rating: 1-5
 
 ANY    /api/x/:extension/…       → handed to that extension's server.ts (404 when there is none)
 
+GET    /api/export               → { format, version, exportedAt, exportedBy, entries[], lists[] (each
+                                    with items[]), dates[], extensions{}, media[] }: everything the
+                                    viewer can see, with ids, authors and times, so it could be read
+                                    back in. Nothing removed is in it. On a blind list an item the
+                                    viewer has not rated has no ratings and no comments, and carries
+                                    withheld: true
+
 GET    /api/dates[?deleted=1]    → shared dates (soonest date first; ?deleted=1 = the removed ones)
 POST   /api/dates                → { title, date: 'YYYY-MM-DD', repeats?: bool (default true), note? }
 DELETE /api/dates/:id            → soft-delete
@@ -543,7 +555,7 @@ only when it is there (`import.meta.glob` in `lib/extensions/client.ts` and
 `server.ts`). `client.tsx` may add a menu section with a page at `/x/<id>`, a
 panel on a list's page, something on each item card, and a card on Home
 (`components/ExtensionSlots.tsx`); `server.ts` answers `/api/x/<id>/…` for a
-signed-in person. An extension's migrations and tests run with the app's, and
+signed-in person, and may add what it keeps to a downloaded copy (`exportData`). An extension's migrations and tests run with the app's, and
 `npm run deploy` copies the folder into the clean build. `EXTENSIONS.md` is the
 guide. Hook names stay generic — nothing in the app knows what any particular
 extension is for.
@@ -622,7 +634,8 @@ no offline mode — the app still needs a connection.
   still waiting for your stars (tap → that list); the next shared date; "On
   this day" (moments and songs added on today's date in earlier years, shown
   only when there are some); the latest three moments and songs, and the latest three items of each pinned
-  list, each with a link to its section.
+  list, each with a link to its section. At the very bottom, a quiet link to
+  Download a copy.
 - **Moments (`/feed`)** — add a moment: one caption box plus up to 6 photos or a
   voice note. The voice note is recorded in the page (`lib/recording.ts`: up
   to 5 minutes, MP4 audio where the browser can make it, else WebM; it can be
@@ -635,6 +648,15 @@ no offline mode — the app still needs a connection.
 - **Songs (`/songs`)** — add a song; each card auto-embeds the player (Spotify,
   YouTube via youtube-nocookie, Apple Music) from the pasted link, with an
   "Open in …" link underneath; unknown links fall back to a plain link.
+- **Download a copy (`/download`)** — one button that saves a zip: `data.json`
+  (what `/api/export` gives, plus `missingMedia`) and every photo and voice
+  note as `media/<key>`. The zip is put together in the browser
+  (`lib/backup.ts`, `lib/zip.ts`): the page fetches each file from
+  `/api/media`, three at a time, so the Worker never holds or checksums the
+  media. A file that is no longer in the bucket is listed and skipped; any
+  other failure stops the download and says so. It holds only what the person
+  downloading can see: the Trash is left out, and so is whatever a blind list
+  still hides from them. There is no import yet.
 - **Dates (`/dates`)** — the days that matter to both of you: title, calendar
   date, yearly or once, note. Cards show the next occurrence, a countdown
   ("in 3 weeks", "Today — the 7th!"), and sink past one-offs to the bottom.
