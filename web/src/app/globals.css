@@ -9,9 +9,11 @@
 }
 
 /* Phones show a fixed bottom nav (see AppHeader); leave room for it under
-   every page's content, including the iPhone home indicator. */
+   every page's content, including the iPhone home indicator. Every page's
+   <main> also carries a padding utility (py-6), and a class beats this
+   element rule, so it has to be !important to count at all. */
 @media (max-width: 639px) {
   main {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
   }
 }
