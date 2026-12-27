@@ -8,6 +8,7 @@ import EmptyState from '@/components/consumer/EmptyState';
 import { useMe } from '@/lib/useMe';
 import { getJson } from '@/lib/getJson';
 import LoadFailed from '@/components/LoadFailed';
+import { monthEndIso, monthLabel } from '@/lib/dates';
 
 const PAGE = 10;
 
@@ -22,6 +23,11 @@ export default function FeedPage() {
   // Bumped by every fresh load; a page that comes back after one is stale.
   const generation = useRef(0);
   const myRole = useMe();
+  // Jumping to an older month: the feed then starts at the end of that month
+  // instead of at the newest moment. null = the latest.
+  const [months, setMonths] = useState<{ month: string; count: number }[]>([]);
+  const [from, setFrom] = useState<string | null>(null);
+  const fromRef = useRef<string | null>(null);
 
   // Pages are asked for by cursor — "older than this moment" — never by a
   // count, so removing or adding moments between pages cannot skip or repeat one.
@@ -33,7 +39,9 @@ export default function FeedPage() {
     try {
       const cursor = after
         ? `&before=${encodeURIComponent(after.createdAt)}&beforeId=${encodeURIComponent(after.id)}`
-        : '';
+        : fromRef.current
+          ? `&before=${encodeURIComponent(monthEndIso(fromRef.current))}`
+          : '';
       const data = await getJson<MomentEntry[]>(`/api/feed/noticing?limit=${PAGE}${cursor}`);
       if (gen !== generation.current) return;
       setFailed(false);
@@ -52,16 +60,38 @@ export default function FeedPage() {
     }
   }, []);
 
+  // Which months there are to jump to. Only a convenience: if it cannot be
+  // loaded the picker just stays away.
+  const loadMonths = useCallback(async () => {
+    try {
+      setMonths(await getJson(`/api/feed/noticing/months?offset=${-new Date().getTimezoneOffset()}`));
+    } catch {
+      /* the feed itself says when it cannot load */
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await load(null);
+      await Promise.all([load(null), loadMonths()]);
       setLoading(false);
     })();
-  }, [load]);
+  }, [load, loadMonths]);
 
+  async function jumpTo(month: string | null) {
+    fromRef.current = month;
+    setFrom(month);
+    setLoading(true);
+    await load(null);
+    setLoading(false);
+  }
+
+  // After adding a moment: back to the latest, where the new one is.
   function refresh() {
+    fromRef.current = null;
+    setFrom(null);
     load(null);
+    loadMonths();
   }
 
   async function loadMore() {
@@ -82,6 +112,7 @@ export default function FeedPage() {
     // Removed the last one on screen while older ones exist: fetch them,
     // rather than claim there are no moments.
     if (left.length === 0 && hasMore) load(null);
+    loadMonths();
   }
 
   return (
@@ -90,6 +121,37 @@ export default function FeedPage() {
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-5">
         <AddMoment onAdded={refresh} />
+
+        {months.length > 1 && (
+          <div className="flex items-center justify-end gap-2 text-sm">
+            <label htmlFor="jump" className="text-gray-400">
+              Jump to
+            </label>
+            <select
+              id="jump"
+              value={from ?? ''}
+              onChange={(e) => jumpTo(e.target.value || null)}
+              className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-700
+                         focus:outline-none focus:ring-2 focus:ring-warm-500/30 focus:border-warm-500"
+            >
+              <option value="">The latest</option>
+              {months.map((m) => (
+                <option key={m.month} value={m.month}>
+                  {monthLabel(m.month)} ({m.count})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {from && !loading && (
+          <p className="text-xs text-gray-400">
+            {monthLabel(from)} and earlier ·{' '}
+            <button type="button" onClick={() => jumpTo(null)} className="text-warm-600 hover:text-warm-700 font-medium">
+              Back to the latest
+            </button>
+          </p>
+        )}
 
         {loading ? (
           <p className="text-center text-gray-400 animate-pulse font-serif py-16">

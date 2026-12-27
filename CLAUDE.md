@@ -97,6 +97,7 @@ just-the-two-of-us/
 │   │   │       ├── entries/stats/route.ts  # GET totals per channel
 │   │   │       ├── feed/route.ts           # GET all entries (paginated)
 │   │   │       ├── feed/[channel]/route.ts # GET by channel (moments or songs)
+│   │   │       ├── feed/[channel]/months/route.ts # GET the months that have something, with counts
 │   │   │       ├── lists/route.ts          # GET all lists (+ counts), POST make one
 │   │   │       ├── lists/[id]/route.ts     # GET list + items, PATCH settings, DELETE (soft)
 │   │   │       ├── lists/[id]/restore/route.ts
@@ -121,7 +122,8 @@ just-the-two-of-us/
 │   │   │   ├── ratings.ts                   # attachRatings(): stars + blind rule (shared by lists + home)
 │   │   │   ├── extensions/                  # types.ts, client.ts, server.ts: what is in web/extensions/ at build time
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
-│   │   │   ├── dates.ts                     # calendar maths: upcoming(), describeDays(), isIsoDay()
+│   │   │   ├── dates.ts                     # calendar maths: upcoming(), describeDays(), isIsoDay(), monthEndIso()
+│   │   │   ├── localTime.ts                 # localShift(): the viewer's offset from UTC, for SQLite's date functions
 │   │   │   ├── compressImage.ts             # browser-side photo compression
 │   │   │   ├── appName.ts                   # APP_NAME / APP_SHORT_NAME / APP_TAGLINE: what the app calls itself (build settings)
 │   │   │   ├── moments.ts                   # momentCaption(): what words a moment shows
@@ -454,6 +456,12 @@ GET    /api/feed/:channel[?limit&offset&before&beforeId]
                                     (a cursor, not an offset), so adds/removes between
                                     pages never skip or repeat a moment.
 
+GET    /api/feed/:channel/months[?offset]
+                                 → [{ month: 'YYYY-MM', count }] newest first: the months that have
+                                    something, by the viewer's calendar (offset = minutes ahead of
+                                    UTC). The Moments page jumps to one by asking the feed for
+                                    before=<the end of that month>
+
 GET    /api/lists[?deleted=1]    → every list, oldest first, each with { total, awaiting }
                                     (awaiting = items the viewer has not rated; 0 without stars)
 POST   /api/lists                → { title, emoji?, labels?: text[] (≤8), fields?: text[] (≤6),
@@ -669,7 +677,9 @@ no offline mode — the app still needs a connection.
   `lib/moments.ts` decides what to print and hides the filename placeholders
   early rows carry;
   reverse-chronological feed. One photo shows full-width; several tile into a
-  grid and open a full-screen viewer. "Show more" pagination.
+  grid and open a full-screen viewer. "Show more" pagination. With moments in
+  more than one month, a "Jump to" picker starts the feed at the end of the
+  chosen month ("March 2026 and earlier") instead of at the newest.
 - **Songs (`/songs`)** — add a song; each card auto-embeds the player (Spotify,
   YouTube via youtube-nocookie, Apple Music) from the pasted link, with an
   "Open in …" link underneath; unknown links fall back to a plain link.
