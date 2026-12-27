@@ -2,12 +2,8 @@
 
 import { useState } from 'react';
 import { PEOPLE } from '@/lib/people';
-import { LIMITS, labelStyle, sameTitle, type ItemView, type ListView } from '@/lib/lists';
-
-const inputClass =
-  'w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 ' +
-  'placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-warm-500/30 ' +
-  'focus:border-warm-500 transition-all';
+import ItemFields, { type ItemDraft } from './ItemFields';
+import { sameTitle, type ItemView, type ListView } from '@/lib/lists';
 
 export default function AddItem({
   list,
@@ -20,10 +16,13 @@ export default function AddItem({
   onAdded: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [label, setLabel] = useState<string | null>(list.labels[0] ?? null);
-  const [fields, setFields] = useState<Record<string, string>>({});
-  const [note, setNote] = useState('');
+  const [draft, setDraft] = useState<ItemDraft>({
+    title: '',
+    label: list.labels[0] ?? null,
+    fields: {},
+    note: '',
+  });
+  const { title, label, fields, note } = draft;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,9 +33,8 @@ export default function AddItem({
       : null;
 
   function reset() {
-    setTitle('');
-    setFields({});
-    setNote('');
+    // The label stays as it was picked: the next thing is often the same kind.
+    setDraft((d) => ({ ...d, title: '', fields: {}, note: '' }));
     setError('');
     setOpen(false);
   }
@@ -79,64 +77,19 @@ export default function AddItem({
 
   return (
     <form onSubmit={submit} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3">
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="What is it?"
-        maxLength={LIMITS.itemTitle}
-        autoFocus
-        className={inputClass}
-      />
-
-      {duplicate && (
-        <p className="text-sm text-warm-700 bg-warm-500/10 rounded-xl px-4 py-2.5" role="alert">
-          <span className="font-medium">{duplicate.title}</span> is already on the list
-          {duplicate.label ? ` (${duplicate.label})` : ''}
-          {duplicateBy ? `, added by ${duplicateBy}` : ''}.
-        </p>
-      )}
-
-      {list.labels.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {list.labels.map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => setLabel(label === l ? null : l)}
-              aria-pressed={label === l}
-              className={`flex-1 min-w-[6rem] py-3 rounded-xl font-medium transition-colors ${
-                label === l
-                  ? labelStyle(list.labels, l).solid
-                  : 'bg-cream-50 text-gray-500 border border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {list.fields.map((name) => (
-        <input
-          key={name}
-          type="text"
-          value={fields[name] ?? ''}
-          onChange={(e) => setFields((f) => ({ ...f, [name]: e.target.value }))}
-          placeholder={`${name} (optional)`}
-          aria-label={name}
-          maxLength={LIMITS.value}
-          className={inputClass}
-        />
-      ))}
-
-      <input
-        type="text"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="A note (optional)"
-        maxLength={LIMITS.note}
-        className={inputClass}
+      <ItemFields
+        list={list}
+        draft={draft}
+        onChange={setDraft}
+        afterTitle={
+          duplicate && (
+            <p className="text-sm text-warm-700 bg-warm-500/10 rounded-xl px-4 py-2.5" role="alert">
+              <span className="font-medium">{duplicate.title}</span> is already on the list
+              {duplicate.label ? ` (${duplicate.label})` : ''}
+              {duplicateBy ? `, added by ${duplicateBy}` : ''}.
+            </p>
+          )
+        }
       />
 
       {error && (
