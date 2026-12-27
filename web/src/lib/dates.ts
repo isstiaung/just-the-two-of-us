@@ -37,6 +37,22 @@ export function readDateInput(body: any, base?: DateInput): DateInput | string {
   return { title, date, repeats, note };
 }
 
+// A calendar month, 'YYYY-MM'.
+export const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// The instant a month ends where this code runs (the first moment of the
+// next one), as the UTC timestamp rows are stamped with. Browser side.
+export function monthEndIso(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m, 1).toISOString();
+}
+
+// '2026-03' → 'March 2026'
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+}
+
 export function todayIso(now: Date = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');

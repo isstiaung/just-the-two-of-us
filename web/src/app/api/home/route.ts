@@ -9,6 +9,7 @@ import { attachCommentCounts } from '@/lib/comments';
 import { attachRatings } from '@/lib/ratings';
 import { itemView, listView } from '@/lib/listsDb';
 import { isIsoDay } from '@/lib/dates';
+import { localShift } from '@/lib/localTime';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,9 +23,7 @@ const ON_THIS_DAY = 6;
 // something added just after midnight belongs to the local day.
 function onThisDay(today: string | null, offset: string | null) {
   if (!isIsoDay(today)) return Promise.resolve([]);
-  const minutes = Number(offset);
-  const shift = Number.isInteger(minutes) && Math.abs(minutes) <= 14 * 60 ? minutes : 0;
-  const local = `${shift < 0 ? '-' : '+'}${Math.abs(shift)} minutes`;
+  const local = localShift(offset);
 
   const [year, month, day] = today.split('-');
   const days = [`${month}-${day}`];
