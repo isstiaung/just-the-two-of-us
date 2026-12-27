@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { format, parseISO } from 'date-fns';
+import EditDate from '../EditDate';
 import { PEOPLE } from '@/lib/people';
 import { describeDays, ordinal, upcoming } from '@/lib/dates';
 
@@ -17,13 +19,17 @@ export default function DateCard({
   item,
   today,
   onDeleted,
+  onEdited,
   compact = false,
 }: {
   item: SharedDateView;
   today: string;
   onDeleted?: (id: string) => void;
+  // Given where the date may be changed (the Dates page): shows Edit.
+  onEdited?: (saved: SharedDateView) => void;
   compact?: boolean;
 }) {
+  const [editing, setEditing] = useState(false);
   const u = upcoming(item.date, item.repeats, today);
   const author =
     item.createdBy === 'publisher' || item.createdBy === 'consumer'
@@ -40,6 +46,19 @@ export default function DateCard({
       return;
     }
     onDeleted?.(item.id);
+  }
+
+  if (editing && onEdited) {
+    return (
+      <EditDate
+        item={item}
+        onCancel={() => setEditing(false)}
+        onSaved={(saved) => {
+          setEditing(false);
+          onEdited(saved);
+        }}
+      />
+    );
   }
 
   return (
@@ -83,6 +102,17 @@ export default function DateCard({
         )}
       </div>
 
+      {onEdited && (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="text-gray-300 hover:text-gray-500 transition-colors text-sm shrink-0"
+          title="Edit"
+          aria-label={`Edit ${item.title}`}
+        >
+          ✎
+        </button>
+      )}
       {onDeleted && (
         <button
           onClick={remove}

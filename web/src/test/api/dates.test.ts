@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GET, POST } from '@/app/api/dates/route';
-import { DELETE } from '@/app/api/dates/[id]/route';
+import { DELETE, PATCH } from '@/app/api/dates/[id]/route';
 import { POST as restore } from '@/app/api/dates/[id]/restore/route';
 import { request, params, json } from '@/test/helpers';
 
@@ -35,5 +35,28 @@ describe('shared dates', () => {
     expect((await add({ title: 'x', date: '01/01/2026' })).status).toBe(400);
     expect((await add({ title: 'x', date: '2026-02-30' })).status).toBe(400);
     expect((await add({ title: 'x', date: '2026-01-01' }, null)).status).toBe(401);
+  });
+
+  it('changes a date: only what is sent, checked like a new one', async () => {
+    const made = await json(await add({ title: 'The trip', date: '2027-05-20', repeats: false, note: 'pack light' }));
+    const edit = async (body: unknown, id = made.id, as: 'publisher' | 'consumer' | null = 'publisher') =>
+      PATCH(await request(`/api/dates/${id}`, { method: 'PATCH', as, body }), params({ id }));
+
+    expect(await json(await edit({ title: ' The big trip ' }))).toMatchObject({
+      title: 'The big trip', date: '2027-05-20', repeats: false, note: 'pack light', createdBy: 'consumer',
+    });
+    expect(await json(await edit({ date: '2027-06-01', repeats: true, note: '' }))).toMatchObject({
+      title: 'The big trip', date: '2027-06-01', repeats: true, note: null,
+    });
+    expect((await list())[0]).toMatchObject({ title: 'The big trip', date: '2027-06-01', repeats: true, note: null });
+
+    expect((await edit({ title: '  ' })).status).toBe(400);
+    expect((await edit({ date: '2027-02-30' })).status).toBe(400);
+    expect((await edit({ title: 'x'.repeat(121) })).status).toBe(400);
+    expect((await edit('nonsense')).status).toBe(400);
+    expect((await edit({ title: 'x' }, 'nope')).status).toBe(404);
+    expect((await edit({ title: 'x' }, made.id, null)).status).toBe(401);
+    await DELETE(await request(`/api/dates/${made.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: made.id }));
+    expect((await edit({ title: 'x' })).status).toBe(404);
   });
 });

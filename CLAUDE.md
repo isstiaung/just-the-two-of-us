@@ -87,7 +87,7 @@ just-the-two-of-us/
 │   │   │       ├── me/route.ts             # GET current viewer's identity + lists pinned to the menu
 │   │   │       ├── home/route.ts           # GET everything the Home page shows, one round trip
 │   │   │       ├── entries/route.ts        # POST create, GET list
-│   │   │       ├── entries/[id]/route.ts   # DELETE = soft delete (sets deleted_at)
+│   │   │       ├── entries/[id]/route.ts   # PATCH the words; DELETE = soft delete (sets deleted_at)
 │   │   │       ├── entries/[id]/restore/route.ts # POST clears deleted_at
 │   │   │       ├── entries/[id]/reaction/route.ts # POST set/switch/clear reaction
 │   │   │       ├── entries/[id]/comments/route.ts # GET (locked on unrated blind-list items), POST add
@@ -143,6 +143,10 @@ just-the-two-of-us/
 │   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos, or a voice note recorded here or picked as a file
 │   │   │   ├── AddSong.tsx                  # Collapsible add form (link + note)
 │   │   │   ├── AddDate.tsx                  # Collapsible add form (title, date, yearly/once, note)
+│   │   │   ├── DateFields.tsx               # The date boxes, shared by AddDate and EditDate
+│   │   │   ├── EditDate.tsx                 # Change a date already added
+│   │   │   ├── EditWords.tsx                # Change a moment's caption, or a song's link and note, inside its card
+│   │   │   ├── SaveCancel.tsx               # The foot of an edit form
 │   │   │   ├── AddItem.tsx                  # Collapsible add form for a list (title, label, extra fields, note); warns on a repeat
 │   │   │   ├── EditItem.tsx                 # The same boxes, filled in, to change something already on a list
 │   │   │   ├── ItemFields.tsx               # The boxes themselves, shared by AddItem and EditItem
@@ -419,6 +423,10 @@ POST   /api/entries              → create an entry { channel, contentType, con
                                     channel = noticing | jukebox;
                                     mediaKeys: up to 6 photo keys on a photo moment
 GET    /api/entries[?channel=]   → list entries (all, or by channel), newest first
+PATCH  /api/entries/:id          → { content?, note? } changes a moment's caption or a song's link
+                                    and note; only what is sent changes. A song stays a web link, a
+                                    words-only moment keeps some words. Media, reactions, comments,
+                                    who added it and when are untouched
 DELETE /api/entries/:id          → soft-delete any entry (stamps deleted_at; reactions and comments kept)
 POST   /api/entries/:id/restore  → clear deleted_at, bring it back from the Trash
 GET    /api/trash                → every removed moment and song, most recently removed first
@@ -476,6 +484,7 @@ GET    /api/export               → { format, version, exportedAt, exportedBy, 
 
 GET    /api/dates[?deleted=1]    → shared dates (soonest date first; ?deleted=1 = the removed ones)
 POST   /api/dates                → { title, date: 'YYYY-MM-DD', repeats?: bool (default true), note? }
+PATCH  /api/dates/:id            → { title?, date?, repeats?, note? }; only what is sent changes
 DELETE /api/dates/:id            → soft-delete
 POST   /api/dates/:id/restore    → bring it back
 
@@ -581,7 +590,10 @@ theme is gone).
   load. `globals.css` pads `main` on phones so content clears the bar and the
   iPhone home indicator.
 - Each page has an inline, collapsible "+ Add …" form. Every card has a subtle
-  delete (✕). Relative timestamps ("3 days ago") come from `created_at`.
+  delete (✕) and, on its own page, an edit (✎) that opens its words in place:
+  a moment's caption, a song's link and note, a date, a list item. Either
+  person can change anything; nothing records that it was edited. Relative
+  timestamps ("3 days ago") come from `created_at`.
 - **Nothing pretends to have saved.** Lists load through `lib/getJson.ts`; a
   failed load shows `LoadFailed` ("Couldn’t load this just now · Try again"),
   never an endless "Loading…" or a false "nothing here yet". Stars, reactions,

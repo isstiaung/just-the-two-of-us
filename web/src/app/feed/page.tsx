@@ -72,6 +72,10 @@ export default function FeedPage() {
     setLoadingMore(false);
   }
 
+  function handleEdited(saved: MomentEntry) {
+    setMoments((prev) => prev.map((m) => (m.id === saved.id ? saved : m)));
+  }
+
   function handleDeleted(id: string) {
     const left = moments.filter((e) => e.id !== id);
     setMoments(left);
@@ -103,6 +107,7 @@ export default function FeedPage() {
                 entry={entry}
                 myRole={myRole}
                 onDeleted={handleDeleted}
+                onEdited={handleEdited}
               />
             ))}
 

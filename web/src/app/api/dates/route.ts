@@ -4,7 +4,7 @@ import { sharedDates } from '@/lib/schema';
 import { asc, desc, isNotNull, isNull } from 'drizzle-orm';
 import { v4 as uuid } from 'uuid';
 import { getRoleFromRequest } from '@/lib/auth';
-import { isIsoDay } from '@/lib/dates';
+import { readDateInput } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,19 +22,14 @@ export async function POST(request: NextRequest) {
   if (!person) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
-  const title = typeof body?.title === 'string' ? body.title.trim() : '';
-  if (!title) return NextResponse.json({ error: 'title is required' }, { status: 400 });
-  if (title.length > 120) return NextResponse.json({ error: 'title is too long' }, { status: 400 });
-  if (!isIsoDay(body?.date)) {
-    return NextResponse.json({ error: 'date must be YYYY-MM-DD' }, { status: 400 });
-  }
-  const repeats = body?.repeats === undefined ? true : !!body.repeats;
-  const note = typeof body?.note === 'string' && body.note.trim() ? body.note.trim() : null;
+  const input = readDateInput(body);
+  if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
+  const { title, date, repeats, note } = input;
 
   const row = {
     id: uuid(),
     title,
-    date: body.date as string,
+    date,
     repeats: repeats ? 1 : 0,
     note,
     createdBy: person,

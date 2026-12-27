@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { POST, GET } from '@/app/api/entries/route';
-import { DELETE } from '@/app/api/entries/[id]/route';
+import { DELETE, PATCH } from '@/app/api/entries/[id]/route';
 import { GET as stats } from '@/app/api/entries/stats/route';
 import { GET as feed } from '@/app/api/feed/route';
 import { request, params, json, createEntry, createList, addItem } from '@/test/helpers';
@@ -121,5 +121,56 @@ describe('DELETE /api/entries/:id', () => {
       params({ id: 'nope' })
     );
     expect(res.status).toBe(404);
+  });
+});
+
+describe('PATCH /api/entries/:id', () => {
+  const edit = async (id: string, body: unknown, as: 'publisher' | 'consumer' | null = 'publisher') =>
+    PATCH(await request(`/api/entries/${id}`, { method: 'PATCH', as, body }), params({ id }));
+
+  it('changes a moment’s caption, whoever added it, and nothing else', async () => {
+    const keys = ['noticing/photo-a.jpg', 'noticing/photo-b.jpg'];
+    const moment = await createEntry('consumer', {
+      channel: 'noticing', contentType: 'photo', content: 'By teh lake', mediaKey: keys[0], mediaKeys: keys,
+    });
+    const res = await edit(moment.id, { content: '  By the lake ' });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ id: moment.id, content: 'By the lake', createdBy: 'consumer', createdAt: moment.createdAt });
+
+    const [after] = await json(await feed(await request('/api/feed', { as: 'consumer' })));
+    expect(after).toMatchObject({ content: 'By the lake', contentType: 'photo', mediaKey: keys[0], createdBy: 'consumer' });
+
+    // A photo or voice moment may lose its caption; one that is only words may not.
+    expect((await json(await edit(moment.id, { content: '   ' }))).content).toBe('');
+    const words = await createEntry('publisher', { channel: 'noticing', contentType: 'text', content: 'Just words' });
+    expect((await edit(words.id, { content: '  ' })).status).toBe(400);
+    expect((await json(await edit(words.id, { content: 'Other words' }))).content).toBe('Other words');
+  });
+
+  it('changes a song’s link and note, and only what is sent', async () => {
+    const song = await createEntry('publisher', {
+      channel: 'jukebox', contentType: 'link', content: 'https://song.test/one', note: 'listen at 2:30',
+    });
+    expect(await json(await edit(song.id, { note: ' the bridge ' }))).toMatchObject({
+      content: 'https://song.test/one',
+      note: 'the bridge',
+    });
+    expect(await json(await edit(song.id, { content: 'https://song.test/two', note: '' }))).toMatchObject({
+      content: 'https://song.test/two',
+      note: null,
+    });
+    expect((await edit(song.id, { content: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await edit(song.id, { content: '' })).status).toBe(400);
+    const [after] = await json(await GET(await request('/api/entries?channel=jukebox', { as: 'publisher' })));
+    expect(after).toMatchObject({ content: 'https://song.test/two', note: null });
+  });
+
+  it('refuses nobody, nothing, an unknown id, and something in the Trash', async () => {
+    const moment = await createEntry('publisher', { channel: 'noticing', contentType: 'text', content: 'Here' });
+    expect((await edit(moment.id, { content: 'x' }, null)).status).toBe(401);
+    expect((await edit(moment.id, ['x'])).status).toBe(400);
+    expect((await edit('nope', { content: 'x' })).status).toBe(404);
+    await DELETE(await request(`/api/entries/${moment.id}`, { method: 'DELETE', as: 'publisher' }), params({ id: moment.id }));
+    expect((await edit(moment.id, { content: 'x' })).status).toBe(404);
   });
 });
