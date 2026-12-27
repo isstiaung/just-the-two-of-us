@@ -9,6 +9,13 @@ you, and everything either of you adds is there for the other the next time
 they open it. It runs on your own Cloudflare account, so the photos and words
 stay yours. You can give your copy a name of your own.
 
+https://github.com/user-attachments/assets/af32deb8-be18-42ea-900e-9288e4a98fff
+
+A 45-second look, with no sound: signing in, Home and what is waiting for
+your stars, a moment, a song playing in the page, a list where the other's
+stars stay hidden until you have rated, the Dates page, and bringing something
+back from the Trash.
+
 ![The Home page: what is waiting for your stars, the next date coming up, and the latest moments](docs/screenshots/home-desktop.png)
 
 <p align="center">
@@ -17,7 +24,7 @@ stay yours. You can give your copy a name of your own.
   <img src="docs/screenshots/list-phone.png" width="300" alt="A list on a phone">
 </p>
 
-The people and places in these pictures are made up.
+The people and places in the video and in these pictures are made up.
 
 ## What's in it
 
