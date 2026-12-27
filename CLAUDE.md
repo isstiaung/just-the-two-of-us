@@ -81,6 +81,7 @@ just-the-two-of-us/
 │   │   │   ├── dates/page.tsx              # Dates: shared anniversaries, soonest first
 │   │   │   ├── trash/page.tsx              # Trash: removed entries, lists, list items, dates; Restore
 │   │   │   ├── search/page.tsx             # Search: moments, songs, list items and dates by their words
+│   │   │   ├── year/page.tsx               # A year looked back on: counts and a few things picked out
 │   │   │   ├── download/page.tsx           # Download a copy: one zip, put together in the browser
 │   │   │   └── api/
 │   │   │       ├── auth/route.ts           # POST login (sets cookie)
@@ -88,6 +89,7 @@ just-the-two-of-us/
 │   │   │       ├── me/route.ts             # GET current viewer's identity, lists pinned to the menu, what is new
 │   │   │       ├── seen/route.ts           # POST "I am looking at this section now"
 │   │   │       ├── search/route.ts         # GET ?q= what matches, across everything
+│   │   │       ├── year/route.ts           # GET ?year= that year looked back on
 │   │   │       ├── home/route.ts           # GET everything the Home page shows, one round trip
 │   │   │       ├── entries/route.ts        # POST create, GET list
 │   │   │       ├── entries/[id]/route.ts   # PATCH the words; DELETE = soft delete (sets deleted_at)
@@ -128,7 +130,8 @@ just-the-two-of-us/
 │   │   │   ├── extensions/                  # types.ts, client.ts, server.ts: what is in web/extensions/ at build time
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
 │   │   │   ├── dates.ts                     # calendar maths: upcoming(), describeDays(), isIsoDay(), monthEndIso()
-│   │   │   ├── localTime.ts                 # localShift(): the viewer's offset from UTC, for SQLite's date functions
+│   │   │   ├── localTime.ts                 # localShift(), yearBounds(), localIso(): the viewer's own calendar on the server
+│   │   │   ├── yearReview.ts                # yearReview(): what the year page shows (server only)
 │   │   │   ├── compressImage.ts             # browser-side photo compression
 │   │   │   ├── appName.ts                   # APP_NAME / APP_SHORT_NAME / APP_TAGLINE: what the app calls itself (build settings)
 │   │   │   ├── moments.ts                   # momentCaption(): what words a moment shows
@@ -490,6 +493,15 @@ GET    /api/search?q=words       → { q, moments[], songs[], items[], dates[], 
                                     The newest 20 of each kind; totals say how many matched. Under
                                     two letters finds nothing
 
+GET    /api/year?year&offset     → { year, years[], counts{ moments, photos, voice, songs, items,
+                                    ticked, dates, reactions, comments }, people{ role: { moments,
+                                    songs, items } }, busiestMonth, busiestDay, emoji[], first,
+                                    favourites[≤3], photos[≤9], bothLoved{ total, items[≤8] },
+                                    lists[≤5] }: that calendar year where the viewer is (offset =
+                                    minutes ahead of UTC). Counts and the viewer's own things
+                                    only; no stars are sent, and "both loved" is worked out from
+                                    what the blind rule lets this viewer see
+
 GET    /api/lists[?deleted=1]    → every list, oldest first, each with { total, awaiting }
                                     (awaiting = items the viewer has not rated; 0 without stars)
 POST   /api/lists                → { title, emoji?, labels?: text[] (≤8), fields?: text[] (≤6),
@@ -715,8 +727,8 @@ no offline mode — the app still needs a connection.
   still waiting for your stars (tap → that list); the next shared date; "On
   this day" (moments and songs added on today's date in earlier years, shown
   only when there are some); the latest three moments and songs, and the latest three items of each pinned
-  list, each with a link to its section. At the very bottom, a quiet link to
-  Download a copy.
+  list, each with a link to its section. At the very bottom, quiet links to
+  the year so far and to Download a copy.
 - **Moments (`/feed`)** — add a moment: one caption box plus up to 6 photos or a
   voice note. The voice note is recorded in the page (`lib/recording.ts`: up
   to 5 minutes, MP4 audio where the browser can make it, else WebM; it can be
@@ -738,6 +750,15 @@ no offline mode — the app still needs a connection.
   (`/lists/:id?q=…`). The search is in the address (`/search?q=…`), so Back
   returns to it. Matching happens on the server in code, not in SQL
   (`matchesWords()` in `lib/lists.ts`): SQLite's LIKE does not fold accents.
+- **The year (`/year`, `/year?y=2025`)** — linked quietly from the bottom of
+  Home ("The year so far"). How many moments, photos, voice notes, songs,
+  things on lists and dates were added that year; the busiest month and
+  day; reactions and comments; who added what; up to nine photos picked
+  evenly from across the year; the first moment; the three that drew the
+  most reactions and comments; what you both rated 4 or 5; which lists
+  grew. Buttons step between the years that have anything. Every line is a
+  count or one of your own things, picked by a fixed rule
+  (`lib/yearReview.ts`): nothing is written or summarised by a machine.
 - **Download a copy (`/download`)** — one button that saves a zip: `data.json`
   (what `/api/export` gives, plus `missingMedia`) and every photo and voice
   note as `media/<key>`. The zip is put together in the browser

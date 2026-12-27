@@ -256,6 +256,10 @@ export default function HomePage() {
               ))}
 
             <p className="text-center text-xs text-gray-400 pt-2">
+              <a href="/year" className="hover:text-gray-600 underline underline-offset-2 transition-colors">
+                The year so far
+              </a>
+              <span className="mx-2">·</span>
               <a href="/download" className="hover:text-gray-600 underline underline-offset-2 transition-colors">
                 Download a copy of everything
               </a>

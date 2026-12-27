@@ -8,9 +8,9 @@ import { APP_NAME } from '@/lib/appName';
 // A fixed place, or one of your own: `list:<id>` for a list's page,
 // `x:<id>` for a section an extension adds.
 type Place = 'home' | 'feed' | 'songs' | 'lists' | 'dates' | 'trash';
-// 'download' is a page with no menu entry of its own: Home links to it.
-// 'search' is the magnifying glass in the top bar.
-type Tab = Place | 'download' | 'search' | `list:${string}` | `x:${string}`;
+// 'download' and 'year' are pages with no menu entry of their own: Home
+// links to them. 'search' is the magnifying glass in the top bar.
+type Tab = Place | 'download' | 'year' | 'search' | `list:${string}` | `x:${string}`;
 type IconName = Place | 'star' | 'more' | 'search';
 
 type Link = { key: Tab; href: string; label: string; icon: IconName };
