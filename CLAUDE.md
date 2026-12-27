@@ -80,12 +80,14 @@ just-the-two-of-us/
 │   │   │   ├── x/[ext]/[[...path]]/page.tsx # A section an extension adds
 │   │   │   ├── dates/page.tsx              # Dates: shared anniversaries, soonest first
 │   │   │   ├── trash/page.tsx              # Trash: removed entries, lists, list items, dates; Restore
+│   │   │   ├── search/page.tsx             # Search: moments, songs, list items and dates by their words
 │   │   │   ├── download/page.tsx           # Download a copy: one zip, put together in the browser
 │   │   │   └── api/
 │   │   │       ├── auth/route.ts           # POST login (sets cookie)
 │   │   │       ├── logout/route.ts         # POST clears cookie
 │   │   │       ├── me/route.ts             # GET current viewer's identity, lists pinned to the menu, what is new
 │   │   │       ├── seen/route.ts           # POST "I am looking at this section now"
+│   │   │       ├── search/route.ts         # GET ?q= what matches, across everything
 │   │   │       ├── home/route.ts           # GET everything the Home page shows, one round trip
 │   │   │       ├── entries/route.ts        # POST create, GET list
 │   │   │       ├── entries/[id]/route.ts   # PATCH the words; DELETE = soft delete (sets deleted_at)
@@ -120,7 +122,7 @@ just-the-two-of-us/
 │   │   │   ├── useMe.ts                     # client hooks: who is viewing; lists pinned to the menu; what is new
 │   │   │   ├── useSeen.ts                   # useIsNew(): mark a section looked at; "is this new to me?"
 │   │   │   ├── news.ts                      # newsFor(), markSeen(): new since you last looked (server only)
-│   │   │   ├── lists.ts                     # Shared list types + bothLove(), matchesSearch(), sameTitle(), PRESETS, LIMITS (no db)
+│   │   │   ├── lists.ts                     # Shared list types + bothLove(), matchesSearch(), matchesWords(), sameTitle(), PRESETS, LIMITS (no db)
 │   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput(), readItemInput()
 │   │   │   ├── ratings.ts                   # attachRatings(): stars + blind rule (shared by lists + home)
 │   │   │   ├── extensions/                  # types.ts, client.ts, server.ts: what is in web/extensions/ at build time
@@ -480,6 +482,14 @@ GET    /api/feed/:channel/months[?offset]
                                     UTC). The Moments page jumps to one by asking the feed for
                                     before=<the end of that month>
 
+GET    /api/search?q=words       → { q, moments[], songs[], items[], dates[], totals{} }: what holds
+                                    every word, whatever its case or accents. Searched: a moment's
+                                    caption, a song's link and note, a list item's title, note,
+                                    label and extra fields (each with listId/listTitle, never
+                                    stars), a date's title and note. Not comments, nothing removed.
+                                    The newest 20 of each kind; totals say how many matched. Under
+                                    two letters finds nothing
+
 GET    /api/lists[?deleted=1]    → every list, oldest first, each with { total, awaiting }
                                     (awaiting = items the viewer has not rated; 0 without stars)
 POST   /api/lists                → { title, emoji?, labels?: text[] (≤8), fields?: text[] (≤6),
@@ -620,11 +630,12 @@ theme is gone).
   desktop. List cards tile into a responsive grid on wider screens.
 - Shared `AppHeader`. On `sm` and up: a top text nav, **Home · Moments · Songs ·
   (each pinned list, by title) · Lists · Dates** (· extension
-  sections) + Trash + Sign out. On phones: the top bar shows only the wordmark
+  sections) + Trash + Sign out. On phones: the top bar shows the wordmark
   and a fixed **bottom bar** carries Home · Moments · Songs · (the first pinned
   list, or Lists when none is pinned) · More, where More opens a small menu
   with the other pinned lists, Lists, Dates, extension
-  sections, Trash, and Sign out. Pinned lists come from `/api/me`; the last
+  sections, Trash, and Sign out. Search is a magnifying glass in the top bar
+  at every width. Pinned lists come from `/api/me`; the last
   answer is kept in `localStorage` so the menu does not shift after each page
   load. `globals.css` pads `main` on phones so content clears the bar and the
   iPhone home indicator.
@@ -720,6 +731,13 @@ no offline mode — the app still needs a connection.
 - **Songs (`/songs`)** — add a song; each card auto-embeds the player (Spotify,
   YouTube via youtube-nocookie, Apple Music) from the pasted link, with an
   "Open in …" link underneath; unknown links fall back to a plain link.
+- **Search (`/search`)** — the magnifying glass in the top bar. One box;
+  results come as you type, grouped: Moments, Songs, On your lists, Dates.
+  Moments, songs and dates show as their usual cards; something on a list is
+  a line that opens that list with its own search box filled in
+  (`/lists/:id?q=…`). The search is in the address (`/search?q=…`), so Back
+  returns to it. Matching happens on the server in code, not in SQL
+  (`matchesWords()` in `lib/lists.ts`): SQLite's LIKE does not fold accents.
 - **Download a copy (`/download`)** — one button that saves a zip: `data.json`
   (what `/api/export` gives, plus `missingMedia`) and every photo and voice
   note as `media/<key>`. The zip is put together in the browser

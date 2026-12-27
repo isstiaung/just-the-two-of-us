@@ -34,6 +34,11 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
   const [filter, setFilter] = useState<string>(ALL);
   const [sort, setSort] = useState<Sort>('recent');
   const [query, setQuery] = useState('');
+  // /lists/<id>?q=words opens with the search box filled in (Search links here).
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('q');
+    if (asked) setQuery(asked);
+  }, []);
   const [editing, setEditing] = useState(false);
 
   // Always load everything on the list — the label filter is applied below,
