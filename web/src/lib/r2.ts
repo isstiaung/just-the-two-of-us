@@ -60,3 +60,8 @@ export async function getMedia(key: string, requestHeaders: Headers): Promise<St
     contentType: object.httpMetadata?.contentType,
   };
 }
+
+// Is there a file under this key?
+export async function hasMedia(key: string): Promise<boolean> {
+  return (await env.MEDIA.head(key)) !== null;
+}

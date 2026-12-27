@@ -101,6 +101,12 @@ export default function DownloadPage() {
           The file is put together on this device, so a large collection takes a little while and wants a good
           connection.
         </p>
+        <p className="text-xs text-gray-400">
+          Have a copy already?{' '}
+          <a href="/import" className="underline underline-offset-2 hover:text-gray-600 transition-colors">
+            Put it back
+          </a>
+        </p>
       </main>
     </div>
   );

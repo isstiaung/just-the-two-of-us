@@ -83,6 +83,7 @@ just-the-two-of-us/
 │   │   │   ├── search/page.tsx             # Search: moments, songs, list items and dates by their words
 │   │   │   ├── year/page.tsx               # A year looked back on: counts and a few things picked out
 │   │   │   ├── download/page.tsx           # Download a copy: one zip, put together in the browser
+│   │   │   ├── import/page.tsx             # Put a copy back: adds what is missing, a piece at a time
 │   │   │   └── api/
 │   │   │       ├── auth/route.ts           # POST login (sets cookie)
 │   │   │       ├── logout/route.ts         # POST clears cookie
@@ -99,6 +100,8 @@ just-the-two-of-us/
 │   │   │       ├── comments/[id]/route.ts  # DELETE own comment (soft)
 │   │   │       ├── trash/route.ts          # GET removed entries
 │   │   │       ├── export/route.ts         # GET everything the viewer can see, as one object
+│   │   │       ├── import/route.ts         # POST one piece of a downloaded copy; adds what is missing
+│   │   │       ├── import/media/route.ts   # POST which files are missing; PUT one back under its own key
 │   │   │       ├── entries/stats/route.ts  # GET totals per channel
 │   │   │       ├── feed/route.ts           # GET all entries (paginated)
 │   │   │       ├── feed/[channel]/route.ts # GET by channel (moments or songs)
@@ -139,8 +142,10 @@ just-the-two-of-us/
 │   │   │   ├── shared.ts                    # Constants the browser and server share (never imports the db)
 │   │   │   ├── chunk.ts                     # inBatches(): keep IN (...) under D1's 100-param cap
 │   │   │   ├── exportData.ts                # buildExport(): what goes in a downloaded copy (server only)
+│   │   │   ├── importData.ts                # importRows(): a piece of a copy, checked and merged by id (server only)
+│   │   │   ├── restore.ts                   # openCopy(), restore(): read a copy and send it up in pieces (browser only)
 │   │   │   ├── backup.ts                    # buildBackup(): export + each media file → one zip (browser only)
-│   │   │   ├── zip.ts                       # zip(): a zip file written without compression; crc32()
+│   │   │   ├── zip.ts                       # zip(): a zip file written without compression; unzip(); crc32()
 │   │   │   ├── uploadClip.ts                # uploadTo(): POST the file to /api/upload
 │   │   │   ├── recording.ts                 # startRecording(): a voice note from the microphone (browser only)
 │   │   │   ├── r2.ts                        # putMedia() / getMedia(): the R2 binding
@@ -532,6 +537,15 @@ POST   /api/items/:id/rating     → upsert current person's stars { rating: 1-5
 
 ANY    /api/x/:extension/…       → handed to that extension's server.ts (404 when there is none)
 
+POST   /api/import               → { kind: entries | lists | items | dates, rows[] } one piece of a
+                                    downloaded copy (rows as /api/export gives them; an item also
+                                    carries its listId) → { added{}, existing, skipped }. Adds only
+                                    what is missing, by id; never changes or removes. At most 40
+                                    rows a piece (413 beyond). { kind: 'extension', id, data } is
+                                    handed to that extension's importData
+POST   /api/import/media         → { keys[] (≤25) } → { missing[] }: which files the bucket lacks
+PUT    /api/import/media?key     → body = the file → 201 { key }, or 200 { key, kept: true } when
+                                    it was there. Only this app's keys; never writes over a file
 GET    /api/export               → { format, version, exportedAt, exportedBy, entries[], lists[] (each
                                     with items[]), dates[], extensions{}, media[] }: everything the
                                     viewer can see, with ids, authors and times, so it could be read
@@ -625,7 +639,7 @@ only when it is there (`import.meta.glob` in `lib/extensions/client.ts` and
 `server.ts`). `client.tsx` may add a menu section with a page at `/x/<id>`, a
 panel on a list's page, something on each item card, and a card on Home
 (`components/ExtensionSlots.tsx`); `server.ts` answers `/api/x/<id>/…` for a
-signed-in person, and may add what it keeps to a downloaded copy (`exportData`). An extension's migrations and tests run with the app's, and
+signed-in person, and may add what it keeps to a downloaded copy (`exportData`) and read it back (`importData`). An extension's migrations and tests run with the app's, and
 `npm run deploy` copies the folder into the clean build. `EXTENSIONS.md` is the
 guide. Hook names stay generic — nothing in the app knows what any particular
 extension is for.
@@ -767,7 +781,22 @@ no offline mode — the app still needs a connection.
   media. A file that is no longer in the bucket is listed and skipped; any
   other failure stops the download and says so. It holds only what the person
   downloading can see: the Trash is left out, and so is whatever a blind list
-  still hides from them. There is no import yet.
+  still hides from them.
+- **Put a copy back (`/import`)** — linked from the Download page. Pick a zip
+  made by Download a copy; the page shows what it holds, then "Add what is
+  missing". The rule (`lib/importData.ts`): everything is matched by its own
+  id (stars and reactions by whose they are); what is already in the database
+  is left exactly as it is, whether in view or in the Trash, and nothing is
+  ever changed or removed, so a second run adds nothing. It works into an
+  empty install or the one in use. The zip is opened in the browser
+  (`lib/restore.ts`, `unzip()`); photos and voice notes go back first, under
+  the keys they had (only the ones the bucket lacks, never over a file that
+  is there), then the rows in pieces small enough for one request each. Every
+  row is checked as the app's own forms would check it; one that does not
+  pass is left out and counted. A copy can hold things added by either
+  person, so reading one in can add rows under either name: a copy is trusted
+  as much as a sign-in is, and comes from someone who has one. A run that
+  stops part-way can be run again.
 - **Dates (`/dates`)** — the days that matter to both of you: title, calendar
   date, yearly or once, note. Cards show the next occurrence, a countdown
   ("in 3 weeks", "Today — the 7th!"), and sink past one-offs to the bottom.

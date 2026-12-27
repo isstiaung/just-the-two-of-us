@@ -94,6 +94,25 @@ under `extensions.<id>`. Follow the app's own rules there: leave out what has
 been removed, and give only what `role` is allowed to see. If it throws, the
 download fails and says so, rather than saving a copy with a part missing.
 
+The Import page reads a copy back in. An extension that wants its part back
+gives `importData`, which is handed exactly what its `exportData` once
+returned:
+
+```ts
+const extension: ServerExtension = {
+  async importData(data, { role }) {
+    const notes = Array.isArray((data as any)?.notes) ? (data as any).notes : [];
+    return { added: await addMissingNotes(notes) };
+  },
+};
+```
+
+Keep to the app's rule for imports: add what is missing (match by id), leave
+what is already there exactly as it is, remove nothing, so reading the same
+copy in twice adds nothing the second time. Check `data` as you would
+anything a browser sends: the file has been on someone's device. Without
+`importData`, that part of a copy is passed over.
+
 An extension may import anything the app has (`@/lib/db` for the database,
 `@/lib/listsDb`, `@/lib/people`, and so on). The rule for the app holds for
 extensions too: anything that imports `@/lib/db` is server-only, so keep it

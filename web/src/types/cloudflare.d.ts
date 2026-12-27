@@ -25,6 +25,8 @@ declare module 'cloudflare:workers' {
     body: ReadableStream;
   }
   interface R2Bucket {
+    // The file's details without its contents, or null when there is none.
+    head(key: string): Promise<R2Object | null>;
     get(
       key: string,
       options?: { range?: Headers; onlyIf?: Headers }

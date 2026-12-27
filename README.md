@@ -37,7 +37,9 @@ The people and places in these pictures are made up.
 - **Nothing is deleted for good.** Removing something moves it to the Trash,
   and either of you can bring it back.
 - **A copy to keep.** One button downloads everything you have added, photos
-  and voice notes included, as a single zip file.
+  and voice notes included, as a single zip file. The same file can be read
+  back in, here or in a fresh install: it adds what is missing and leaves the
+  rest alone.
 - **On your phone's home screen.** Add it from the browser and it opens full
   screen, like an app.
 
