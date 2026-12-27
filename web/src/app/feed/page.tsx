@@ -9,6 +9,7 @@ import { useMe } from '@/lib/useMe';
 import { getJson } from '@/lib/getJson';
 import LoadFailed from '@/components/LoadFailed';
 import { monthEndIso, monthLabel } from '@/lib/dates';
+import { useIsNew } from '@/lib/useSeen';
 
 const PAGE = 10;
 
@@ -23,6 +24,7 @@ export default function FeedPage() {
   // Bumped by every fresh load; a page that comes back after one is stale.
   const generation = useRef(0);
   const myRole = useMe();
+  const isNew = useIsNew('noticing');
   // Jumping to an older month: the feed then starts at the end of that month
   // instead of at the newest moment. null = the latest.
   const [months, setMonths] = useState<{ month: string; count: number }[]>([]);
@@ -170,6 +172,7 @@ export default function FeedPage() {
                 myRole={myRole}
                 onDeleted={handleDeleted}
                 onEdited={handleEdited}
+                isNew={isNew(entry)}
               />
             ))}
 

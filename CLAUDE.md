@@ -84,7 +84,8 @@ just-the-two-of-us/
 │   │   │   └── api/
 │   │   │       ├── auth/route.ts           # POST login (sets cookie)
 │   │   │       ├── logout/route.ts         # POST clears cookie
-│   │   │       ├── me/route.ts             # GET current viewer's identity + lists pinned to the menu
+│   │   │       ├── me/route.ts             # GET current viewer's identity, lists pinned to the menu, what is new
+│   │   │       ├── seen/route.ts           # POST "I am looking at this section now"
 │   │   │       ├── home/route.ts           # GET everything the Home page shows, one round trip
 │   │   │       ├── entries/route.ts        # POST create, GET list
 │   │   │       ├── entries/[id]/route.ts   # PATCH the words; DELETE = soft delete (sets deleted_at)
@@ -116,7 +117,9 @@ just-the-two-of-us/
 │   │   │   ├── media.ts                     # attachMedia(): photo list per moment; MAX_PHOTOS
 │   │   │   ├── reactions.ts                 # emoji set + attachReactions()
 │   │   │   ├── comments.ts                  # commentsFor(), blind-rule lock, counts
-│   │   │   ├── useMe.ts                     # client hooks: who is viewing; lists pinned to the menu
+│   │   │   ├── useMe.ts                     # client hooks: who is viewing; lists pinned to the menu; what is new
+│   │   │   ├── useSeen.ts                   # useIsNew(): mark a section looked at; "is this new to me?"
+│   │   │   ├── news.ts                      # newsFor(), markSeen(): new since you last looked (server only)
 │   │   │   ├── lists.ts                     # Shared list types + bothLove(), matchesSearch(), sameTitle(), PRESETS, LIMITS (no db)
 │   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput(), readItemInput()
 │   │   │   ├── ratings.ts                   # attachRatings(): stars + blind rule (shared by lists + home)
@@ -143,6 +146,7 @@ just-the-two-of-us/
 │   │   ├── components/
 │   │   │   ├── AppHeader.tsx                # Shared warm header/nav + sign out
 │   │   │   ├── LoadFailed.tsx               # "Couldn’t load this just now" + Try again
+│   │   │   ├── NewTag.tsx                   # The "New" mark on what was added since you last looked
 │   │   │   ├── AddMoment.tsx                # Collapsible add form: one caption box + photos, or a voice note recorded here or picked as a file
 │   │   │   ├── AddSong.tsx                  # Collapsible add form (link + note)
 │   │   │   ├── AddDate.tsx                  # Collapsible add form (title, date, yearly/once, note)
@@ -176,7 +180,8 @@ just-the-two-of-us/
 │   └── package.json
 ├── migrations/
 │   ├── 0001_initial.sql                     # the whole schema; later changes are new numbered files, additive
-│   └── 0002_ticks.sql                       # lists.ticks, list_items.done_at / done_by
+│   ├── 0002_ticks.sql                       # lists.ticks, list_items.done_at / done_by
+│   └── 0003_last_seen.sql                   # last_seen: when each person last looked at each section
 ├── .github/                                # bug-report form; PR workflow (types, tests, build)
 ├── README.md · CONTRIBUTING.md · SECURITY.md · LICENSE
 ├── EXTENSIONS.md
@@ -281,6 +286,15 @@ CREATE TABLE shared_dates (
   created_by TEXT,
   created_at TEXT NOT NULL,
   deleted_at TEXT
+);
+
+-- When each person last looked at each section: 'noticing', 'jukebox', 'dates',
+-- 'list:<id>'; '*' = when their count began. Read only for that person.
+CREATE TABLE last_seen (
+  person TEXT NOT NULL,           -- 'publisher' | 'consumer'
+  section TEXT NOT NULL,
+  seen_at TEXT NOT NULL,
+  PRIMARY KEY (person, section)
 );
 
 -- Failed sign-ins: key = IP address, or '*' for the app-wide count.
@@ -413,8 +427,12 @@ All require a valid session except `POST /api/auth`.
 ```
 POST   /api/auth                 → { role }, sets foryou-session cookie (429 when locked out)
 POST   /api/logout               → clears cookie
-GET    /api/me                   → { role, lists: [{ id, title, emoji }] }
-                                    (who is viewing, and the lists pinned to the menu)
+GET    /api/me                   → { role, lists: [{ id, title, emoji }], news: { noticing, jukebox,
+                                    dates, lists: [{ id, title, emoji, count }] } } (who is viewing,
+                                    the lists pinned to the menu, and how much the other person
+                                    has added to each section since the viewer last looked)
+POST   /api/seen                 → { section: noticing | jukebox | dates | list:<id> } marks it
+                                    looked at now → { since }: when the viewer last looked
 GET    /api/home                 → { viewer, moments[3], songs[3], lists[], dates[] } — one round
                                     trip for the Home page. Each of lists[] is { list, total,
                                     latest[3] (pinned lists only), awaiting:{count,sample[]} };
@@ -625,6 +643,25 @@ theme is gone).
   form checks before it posts); on the quick forms Cancel is disabled while
   saving.
 
+### New Since You Last Looked
+
+The app remembers, per person, when they last opened Moments, Songs, Dates and
+each list (`last_seen`, `lib/news.ts`). What the **other** person has added
+since shows as a dot on that place in the menu, a card at the top of Home
+("New from Ananya since you last looked": 1 moment · 2 on Places to eat), a
+line on the list's card on the Lists page, and a small "New" mark on the cards
+themselves the first time the section is opened afterwards. Opening a section
+is what clears it (`POST /api/seen`, sent once per page load by
+`useIsNew()`); seeing something on Home does not.
+
+Only additions count: not edits, comments, stars or ticks, and never your own.
+A person's count begins the first time the app asks for it, so nothing from
+before is "new".
+
+It is each person's own. The marks are read only for the person they belong
+to; no route, and no downloaded copy, tells one of you when or whether the
+other has looked at anything. This is not a read receipt.
+
 ### Reactions
 
 Moments and songs carry a small emoji row (❤️ 😂 😢 😮). Each person can have
@@ -755,7 +792,7 @@ the real thing.
 ## Out of Scope
 
 - Push notifications
-- Read receipts / "who saw what"
+- Read receipts / "who saw what" ("new since you last looked" is each person's own and never shown to the other)
 - Per-entry ownership or edit history (either person can add or remove anything)
 - Photos or voice on list items
 - A native mobile app (responsive web only, installable to the home screen)

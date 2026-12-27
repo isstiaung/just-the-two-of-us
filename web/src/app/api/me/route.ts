@@ -3,11 +3,13 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { lists } from '@/lib/schema';
 import { getRoleFromRequest } from '@/lib/auth';
+import { newsFor } from '@/lib/news';
 
 export const dynamic = 'force-dynamic';
 
-// Who is looking, and which lists are pinned to the menu (the menu shows each
-// under its own title).
+// Who is looking, which lists are pinned to the menu (the menu shows each
+// under its own title), and what the other person has added since this one
+// last looked at each section.
 export async function GET(request: NextRequest) {
   const role = await getRoleFromRequest(request);
   if (!role) {
@@ -18,5 +20,5 @@ export async function GET(request: NextRequest) {
     .from(lists)
     .where(and(eq(lists.pinned, 1), isNull(lists.deletedAt)))
     .orderBy(asc(lists.createdAt));
-  return NextResponse.json({ role, lists: pinned });
+  return NextResponse.json({ role, lists: pinned, news: await newsFor(role) });
 }

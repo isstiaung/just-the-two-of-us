@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useNavLists } from '@/lib/useMe';
+import { useNavLists, useNews } from '@/lib/useMe';
 import { sections } from '@/lib/extensions/client';
 import { APP_NAME } from '@/lib/appName';
 
@@ -75,6 +75,23 @@ export default function AppHeader({ active }: { active: Tab }) {
   ];
   const moreActive = extra.some((t) => t.key === active);
 
+  // A dot on each place the other person has added to since you last looked.
+  // Never on the page you are on: opening it is the looking. "Lists" stands
+  // for every list that has no place of its own in the menu.
+  const news = useNews();
+  const pinnedIds = new Set(pinned.map((p) => p.key));
+  const fresh = (key: Tab): boolean => {
+    if (key === active) return false;
+    if (key === 'feed') return news.noticing > 0;
+    if (key === 'songs') return news.jukebox > 0;
+    if (key === 'dates') return news.dates > 0;
+    if (key === 'lists') return news.lists.some((l) => !pinnedIds.has(`list:${l.id}`) && `list:${l.id}` !== active);
+    if (key.startsWith('list:')) return news.lists.some((l) => `list:${l.id}` === key);
+    return false;
+  };
+  const dot = <span className="inline-block w-1.5 h-1.5 rounded-full bg-warm-500" aria-hidden="true" />;
+  const said = <span className="sr-only"> (something new)</span>;
+
   useEffect(() => {
     if (!moreOpen) return;
     function close(e: MouseEvent | TouchEvent) {
@@ -112,8 +129,14 @@ export default function AppHeader({ active }: { active: Tab }) {
           </a>
           <nav className="hidden sm:flex items-center gap-4 text-sm">
             {[...main, ...extra.filter((t) => t.key !== 'trash')].map((t) => (
-              <a key={t.key} href={t.href} className={desktopLink(t.key)}>
+              <a key={t.key} href={t.href} className={`${desktopLink(t.key)} inline-flex items-center gap-1`}>
                 {t.label}
+                {fresh(t.key) && (
+                  <>
+                    {dot}
+                    {said}
+                  </>
+                )}
               </a>
             ))}
             <a
@@ -154,8 +177,14 @@ export default function AppHeader({ active }: { active: Tab }) {
                   on ? 'text-warm-600' : 'text-gray-400 active:text-gray-600'
                 }`}
               >
-                <Icon name={t.icon} className={`w-6 h-6 ${on ? 'fill-warm-500/15' : ''}`} />
-                <span className="max-w-full truncate px-1">{t.label}</span>
+                <span className="relative">
+                  <Icon name={t.icon} className={`w-6 h-6 ${on ? 'fill-warm-500/15' : ''}`} />
+                  {fresh(t.key) && <span className="absolute -top-0.5 -right-1.5">{dot}</span>}
+                </span>
+                <span className="max-w-full truncate px-1">
+                  {t.label}
+                  {fresh(t.key) && said}
+                </span>
               </a>
             );
           })}
@@ -170,8 +199,12 @@ export default function AppHeader({ active }: { active: Tab }) {
                 moreActive || moreOpen ? 'text-warm-600' : 'text-gray-400 active:text-gray-600'
               }`}
             >
-              <Icon name="more" className="w-6 h-6" />
+              <span className="relative">
+                <Icon name="more" className="w-6 h-6" />
+                {extra.some((t) => fresh(t.key)) && <span className="absolute -top-0.5 -right-1.5">{dot}</span>}
+              </span>
               More
+              {extra.some((t) => fresh(t.key)) && said}
             </button>
 
             {moreOpen && (
@@ -189,7 +222,13 @@ export default function AppHeader({ active }: { active: Tab }) {
                     }`}
                   >
                     <Icon name={t.icon} className="w-5 h-5" />
-                    {t.label}
+                    <span className="min-w-0 truncate">{t.label}</span>
+                    {fresh(t.key) && (
+                      <>
+                        {dot}
+                        {said}
+                      </>
+                    )}
                   </a>
                 ))}
                 <button

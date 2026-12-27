@@ -1,5 +1,6 @@
 'use client';
 
+import NewTag from '@/components/NewTag';
 import { useState } from 'react';
 import type { Entry } from '@/lib/schema';
 import { formatDistanceToNow } from 'date-fns';
@@ -23,7 +24,10 @@ export default function NoticingCard({
   myRole,
   onDeleted,
   onEdited,
+  isNew = false,
 }: {
+  // Added by the other person since you last looked at Moments.
+  isNew?: boolean;
   entry: MomentEntry;
   myRole?: Role | null;
   onDeleted?: (id: string) => void;
@@ -123,7 +127,10 @@ export default function NoticingCard({
           )}
         </div>
 
-        <p className="mt-3 text-xs text-gray-400">{timeAgo}</p>
+        <p className="mt-3 text-xs text-gray-400">
+          {timeAgo}
+          {isNew && <NewTag className="ml-2" />}
+        </p>
 
         {myRole && (
           <>

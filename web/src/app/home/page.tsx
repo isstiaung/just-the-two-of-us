@@ -12,7 +12,7 @@ import { labelStyle, type ItemView, type ListView } from '@/lib/lists';
 import DateCard, { type SharedDateView } from '@/components/consumer/DateCard';
 import { PEOPLE } from '@/lib/people';
 import { todayIso, upcoming } from '@/lib/dates';
-import type { Role } from '@/lib/useMe';
+import { otherOf, useNews, type Role } from '@/lib/useMe';
 
 type Home = {
   viewer: Role;
@@ -58,6 +58,40 @@ function Section({
 function yearsAgoToday(createdAt: string, today: string): string {
   const years = Number(today.slice(0, 4)) - new Date(createdAt).getFullYear();
   return years === 1 ? 'A year ago today' : `${years} years ago today`;
+}
+
+// What the other person has added since you last opened each section. Each
+// line goes to its section, and opening it is what clears it.
+function SinceYouLooked({ viewer }: { viewer: Role }) {
+  const news = useNews();
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const lines = [
+    news.noticing > 0 && { href: '/feed', text: count(news.noticing, 'moment', 'moments') },
+    news.jukebox > 0 && { href: '/songs', text: count(news.jukebox, 'song', 'songs') },
+    news.dates > 0 && { href: '/dates', text: count(news.dates, 'date', 'dates') },
+    ...news.lists.map((l) => ({ href: `/lists/${l.id}`, text: `${l.count} on ${l.emoji ? `${l.emoji} ` : ''}${l.title}` })),
+  ].filter((l): l is { href: string; text: string } => !!l);
+  if (lines.length === 0) return null;
+
+  return (
+    <section className="bg-white rounded-2xl p-5 shadow-sm border border-warm-500/30">
+      <h2 className="text-sm font-medium text-warm-700">
+        New from {PEOPLE[otherOf(viewer)]} since you last looked
+      </h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {lines.map((l) => (
+          <a
+            key={l.href}
+            href={l.href}
+            className="px-3 py-1.5 rounded-full text-sm bg-cream-50 text-gray-700 border border-gray-200
+                       hover:border-warm-500/50 transition-colors"
+          >
+            {l.text}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function greeting(now = new Date()): string {
@@ -108,6 +142,8 @@ export default function HomePage() {
               </h1>
               <p className="text-sm text-gray-400 mt-1">Here’s what’s new between the two of you.</p>
             </div>
+
+            <SinceYouLooked viewer={data.viewer} />
 
             <HomeCards myRole={data.viewer} />
 

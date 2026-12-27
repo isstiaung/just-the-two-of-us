@@ -24,7 +24,11 @@ describe('POST /api/auth', () => {
 describe('GET /api/me', () => {
   it('returns the viewer from the cookie, or 401', async () => {
     const res = await me(await request('/api/me', { as: 'consumer' }));
-    expect(await json(res)).toEqual({ role: 'consumer', lists: [] });
+    expect(await json(res)).toEqual({
+      role: 'consumer',
+      lists: [],
+      news: { noticing: 0, jukebox: 0, dates: 0, lists: [] },
+    });
     expect((await me(await request('/api/me'))).status).toBe(401);
   });
 });

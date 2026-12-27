@@ -6,7 +6,7 @@ import ListForm from '@/components/ListForm';
 import EmptyState from '@/components/consumer/EmptyState';
 import LoadFailed from '@/components/LoadFailed';
 import { getJson } from '@/lib/getJson';
-import { forgetMe } from '@/lib/useMe';
+import { forgetMe, useNews } from '@/lib/useMe';
 import type { ListView } from '@/lib/lists';
 
 type ListSummary = ListView & { total: number; awaiting: number };
@@ -15,6 +15,9 @@ type ListSummary = ListView & { total: number; awaiting: number };
 // your stars.
 export default function ListsPage() {
   const [lists, setLists] = useState<ListSummary[]>([]);
+  // What the other person has put on each list since you last opened it.
+  const news = useNews();
+  const added = (id: string) => news.lists.find((l) => l.id === id)?.count ?? 0;
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -78,6 +81,11 @@ export default function ListsPage() {
                   {l.total === 0 ? 'Nothing on it yet' : l.total === 1 ? '1 thing' : `${l.total} things`}
                   {l.pinned && <span> · in the menu</span>}
                 </p>
+                {added(l.id) > 0 && (
+                  <p className="mt-3 text-sm text-warm-700 font-medium">
+                    {added(l.id)} new since you last looked
+                  </p>
+                )}
                 {l.awaiting > 0 && (
                   <p className="mt-3 text-sm text-warm-700 font-medium">
                     {l.awaiting === 1 ? '1 is waiting for your stars' : `${l.awaiting} are waiting for your stars`}
