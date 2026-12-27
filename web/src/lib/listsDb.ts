@@ -132,3 +132,49 @@ export function readListInput(body: any, base?: ListInput): ListInput | string {
     pinned: flag('pinned', base?.pinned ?? false),
   };
 }
+
+// --- what one thing on a list may hold, checked the same way on add and on edit
+
+export type ItemInput = {
+  title: string;
+  label: string | null;
+  note: string | null;
+  fields: Record<string, string>;
+};
+
+// Returns the cleaned values, or a message saying what is wrong. With `base`
+// (the item as it is now) only what is sent changes.
+export function readItemInput(body: any, list: ListView, base?: ItemInput): ItemInput | string {
+  const has = (key: string) => body != null && Object.prototype.hasOwnProperty.call(body, key);
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const sent = (key: string) => !base || has(key);
+
+  const title = sent('title') ? text(body?.title) : base!.title;
+  if (!title) return 'It needs a name';
+  if (title.length > LIMITS.itemTitle) return 'That is a little long';
+
+  // A label must be one of the list's own, or the one the item already
+  // carries (the list may have dropped it since).
+  const label = sent('label') ? text(body?.label) || null : base!.label;
+  if (label && !list.labels.includes(label) && label !== base?.label) return 'Unknown label';
+
+  const note = sent('note') ? text(body?.note) || null : base!.note;
+  if (note && note.length > LIMITS.note) return 'That note is a little long';
+
+  // Only the list's own extra fields can be set; anything else sent is
+  // dropped. An empty value clears the field. What an item holds under a
+  // field the list has dropped since stays where it is.
+  const fields: Record<string, string> = { ...(base?.fields ?? {}) };
+  for (const name of list.fields) {
+    const value = body?.fields?.[name];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' || !value.trim()) {
+      delete fields[name];
+      continue;
+    }
+    if (value.trim().length > LIMITS.value) return `${name} is a little long`;
+    fields[name] = value.trim();
+  }
+
+  return { title, label, note, fields };
+}

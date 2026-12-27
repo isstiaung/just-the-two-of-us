@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { PEOPLE } from '@/lib/people';
 import Comments from './Comments';
+import EditItem, { type EditedItem } from '../EditItem';
 import { ItemExtras } from '../ExtensionSlots';
 import { asLink, bothLove as bothLoveRule, labelStyle, type ItemView, type ListView } from '@/lib/lists';
 import type { Role } from '@/lib/auth';
@@ -44,6 +45,7 @@ export default function ItemCard({
   myRole,
   extras = false,
   onDeleted,
+  onEdited,
   onVoted,
 }: {
   list: ListView;
@@ -52,6 +54,8 @@ export default function ItemCard({
   // Whether extensions may add to the card (they do on the list's own page).
   extras?: boolean;
   onDeleted?: (id: string) => void;
+  // Given where the card may be changed (the list's own page): shows Edit.
+  onEdited?: (saved: EditedItem) => void;
   onVoted?: (id: string, votes: Record<string, number>, avg: number | null) => void;
 }) {
   const otherRole: Role = myRole === 'publisher' ? 'consumer' : 'publisher';
@@ -59,6 +63,7 @@ export default function ItemCard({
   const [avg, setAvg] = useState<number | null>(item.avg);
   const [revealed, setRevealed] = useState(item.revealed);
   const [rateError, setRateError] = useState('');
+  const [editing, setEditing] = useState(false);
 
   // The list this card sits in can be reloaded (after adding something, say)
   // with newer ratings from the other person. Take those in — state copied
@@ -116,6 +121,20 @@ export default function ItemCard({
     onDeleted?.(item.id);
   }
 
+  if (editing && onEdited) {
+    return (
+      <EditItem
+        list={list}
+        item={item}
+        onCancel={() => setEditing(false)}
+        onSaved={(saved) => {
+          setEditing(false);
+          onEdited(saved);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col h-full">
       <div className="flex items-baseline justify-between gap-3">
@@ -127,6 +146,17 @@ export default function ItemCard({
             >
               {item.label}
             </span>
+          )}
+          {onEdited && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="text-gray-300 hover:text-gray-500 transition-colors text-sm"
+              title="Edit"
+              aria-label={`Edit ${item.title}`}
+            >
+              ✎
+            </button>
           )}
           {onDeleted && (
             <button

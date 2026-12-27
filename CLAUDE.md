@@ -100,7 +100,7 @@ just-the-two-of-us/
 │   │   │       ├── lists/[id]/restore/route.ts
 │   │   │       ├── lists/[id]/items/route.ts # POST add to a list
 │   │   │       ├── items/route.ts          # GET ?deleted=1 (the Trash)
-│   │   │       ├── items/[id]/route.ts     # DELETE (soft); …/restore/route.ts POST
+│   │   │       ├── items/[id]/route.ts     # PATCH what it says, DELETE (soft); …/restore/route.ts POST
 │   │   │       ├── items/[id]/rating/route.ts # POST upsert this person's 1–5 stars
 │   │   │       ├── x/[ext]/[[...path]]/route.ts # Handed to an extension's server.ts
 │   │   │       ├── upload/route.ts         # POST media → R2
@@ -114,7 +114,7 @@ just-the-two-of-us/
 │   │   │   ├── comments.ts                  # commentsFor(), blind-rule lock, counts
 │   │   │   ├── useMe.ts                     # client hooks: who is viewing; lists pinned to the menu
 │   │   │   ├── lists.ts                     # Shared list types + bothLove(), matchesSearch(), sameTitle(), PRESETS, LIMITS (no db)
-│   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput()
+│   │   │   ├── listsDb.ts                   # listView(), itemView(), liveList(), liveItem(), readListInput(), readItemInput()
 │   │   │   ├── ratings.ts                   # attachRatings(): stars + blind rule (shared by lists + home)
 │   │   │   ├── extensions/                  # types.ts, client.ts, server.ts: what is in web/extensions/ at build time
 │   │   │   ├── songEmbed.ts                 # pasted link -> embeddable player URL (or null)
@@ -138,6 +138,8 @@ just-the-two-of-us/
 │   │   │   ├── AddSong.tsx                  # Collapsible add form (link + note)
 │   │   │   ├── AddDate.tsx                  # Collapsible add form (title, date, yearly/once, note)
 │   │   │   ├── AddItem.tsx                  # Collapsible add form for a list (title, label, extra fields, note); warns on a repeat
+│   │   │   ├── EditItem.tsx                 # The same boxes, filled in, to change something already on a list
+│   │   │   ├── ItemFields.tsx               # The boxes themselves, shared by AddItem and EditItem
 │   │   │   ├── ListForm.tsx                 # Make a list / change its settings
 │   │   │   ├── ListStats.tsx                # Per-person totals: count, per label, avg
 │   │   │   ├── ExtensionSlots.tsx           # Where extensions may show something (list page, cards, Home)
@@ -444,6 +446,9 @@ POST   /api/lists/:id/restore    → bring it back
 POST   /api/lists/:id/items      → { title, label? (one of the list's), note?, fields?: { name: text } }
                                     fields the list does not have are dropped
 GET    /api/items?deleted=1      → every removed list item, each with listTitle
+PATCH  /api/items/:id            → { title?, label?, note?, fields? } changes what it says; only what
+                                    is sent changes, an empty value clears it. Stars, comments, who
+                                    added it and when are untouched
 DELETE /api/items/:id            → soft-delete (stars and comments kept)
 POST   /api/items/:id/restore    → bring it back
 POST   /api/items/:id/rating     → upsert current person's stars { rating: 1-5 }
@@ -635,7 +640,10 @@ no offline mode — the app still needs a connection.
   computed client-side from revealed stars, so it can never leak a hidden
   rating); sort Recent/Top. Each card has the 1–5★ widget (on a blind list the
   other person's row stays hidden until you rate) and a footer: "Added by
-  Rohan · 3 days ago". "List settings" changes the list or removes it.
+  Rohan · 3 days ago". The ✎ on a card opens the same boxes filled
+  in, to change its title, label, extra fields or note; either person can
+  change anything, and its stars and comments stay. "List settings" changes the
+  list or removes it.
 
 ## Settings
 
@@ -682,8 +690,7 @@ the real thing.
 - Push notifications
 - Read receipts / "who saw what"
 - Per-entry ownership or edit history (either person can add or remove anything)
-- Editing a list item after it is added (remove it and add it again), and
-  photos or voice on list items
+- Photos or voice on list items
 - A native mobile app (responsive web only, installable to the home screen)
 - Offline mode / service worker
 - OG scraping for songs (players are embedded from the URL shape alone, no fetching)
