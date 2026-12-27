@@ -1,5 +1,6 @@
 'use client';
 
+import NewTag from '@/components/NewTag';
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { PEOPLE } from '@/lib/people';
@@ -48,7 +49,10 @@ export default function ItemCard({
   onEdited,
   onVoted,
   onTicked,
+  isNew = false,
 }: {
+  // Added by the other person since you last looked at this list.
+  isNew?: boolean;
   list: ListView;
   item: ItemView;
   myRole: Role;
@@ -310,6 +314,7 @@ export default function ItemCard({
         <p className="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
           {author ? `Added by ${author} · ${timeAgo}` : `Added ${timeAgo}`}
           {list.ticks && done ? ` · ticked off${tickedBy ? ` by ${tickedBy}` : ''}` : ''}
+          {isNew && <NewTag className="ml-2" />}
         </p>
       </div>
     </div>

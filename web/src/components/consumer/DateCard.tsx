@@ -1,5 +1,6 @@
 'use client';
 
+import NewTag from '@/components/NewTag';
 import { useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import EditDate from '../EditDate';
@@ -13,6 +14,7 @@ export type SharedDateView = {
   repeats: boolean;
   note: string | null;
   createdBy: string | null;
+  createdAt: string;
 };
 
 export default function DateCard({
@@ -21,7 +23,10 @@ export default function DateCard({
   onDeleted,
   onEdited,
   compact = false,
+  isNew = false,
 }: {
+  // Added by the other person since you last looked at Dates.
+  isNew?: boolean;
   item: SharedDateView;
   today: string;
   onDeleted?: (id: string) => void;
@@ -98,6 +103,7 @@ export default function DateCard({
             {item.repeats ? ' · every year' : ''}
             {item.note ? ` · ${item.note}` : ''}
             {author ? ` · added by ${author}` : ''}
+            {isNew && <NewTag className="ml-2" />}
           </p>
         )}
       </div>

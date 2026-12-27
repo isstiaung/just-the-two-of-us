@@ -8,11 +8,13 @@ import EmptyState from '@/components/consumer/EmptyState';
 import { todayIso, upcoming } from '@/lib/dates';
 import { getJson } from '@/lib/getJson';
 import LoadFailed from '@/components/LoadFailed';
+import { useIsNew } from '@/lib/useSeen';
 
 export default function DatesPage() {
   const [items, setItems] = useState<SharedDateView[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const isNew = useIsNew('dates');
   const today = todayIso();
 
   const load = useCallback(async () => {
@@ -64,6 +66,7 @@ export default function DatesPage() {
                 key={item.id}
                 item={item}
                 today={today}
+                isNew={isNew(item)}
                 onDeleted={(id) => setItems((prev) => prev.filter((d) => d.id !== id))}
                 onEdited={(saved) => setItems((prev) => prev.map((d) => (d.id === saved.id ? { ...d, ...saved } : d)))}
               />

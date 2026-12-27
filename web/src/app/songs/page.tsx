@@ -8,12 +8,14 @@ import EmptyState from '@/components/consumer/EmptyState';
 import { useMe } from '@/lib/useMe';
 import { getJson } from '@/lib/getJson';
 import LoadFailed from '@/components/LoadFailed';
+import { useIsNew } from '@/lib/useSeen';
 
 export default function SongsPage() {
   const [songs, setSongs] = useState<SongEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const myRole = useMe();
+  const isNew = useIsNew('jukebox');
 
   const load = useCallback(async () => {
     try {
@@ -56,7 +58,7 @@ export default function SongsPage() {
         ) : (
           <div className="space-y-4">
             {songs.map((entry) => (
-              <SongCard key={entry.id} entry={entry} myRole={myRole} onDeleted={handleDeleted}
+              <SongCard key={entry.id} entry={entry} myRole={myRole} onDeleted={handleDeleted} isNew={isNew(entry)}
                 onEdited={(saved) => setSongs((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))}
               />
             ))}

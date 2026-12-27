@@ -155,3 +155,18 @@ export type Comment = typeof comments.$inferSelect;
 export type Reaction = typeof reactions.$inferSelect;
 export type EntryMedia = typeof entryMedia.$inferSelect;
 export type NewEntry = typeof entries.$inferInsert;
+
+// When each person last looked at each section ('noticing', 'jukebox',
+// 'dates', 'list:<id>'; '*' = when their count began). Read only for the
+// person it belongs to: the other never learns when anything was seen.
+export const lastSeen = sqliteTable(
+  'last_seen',
+  {
+    person: text('person').notNull(),
+    section: text('section').notNull(),
+    seenAt: text('seen_at').notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.person, table.section] }),
+  })
+);

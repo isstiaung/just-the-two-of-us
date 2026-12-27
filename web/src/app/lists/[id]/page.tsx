@@ -13,6 +13,7 @@ import { ListPanels } from '@/components/ExtensionSlots';
 import { bothLove, matchesSearch, type ItemView, type ListView } from '@/lib/lists';
 import { forgetMe, useMeResult } from '@/lib/useMe';
 import { getJson, LoadError } from '@/lib/getJson';
+import { useIsNew } from '@/lib/useSeen';
 
 // 'all', '★' (what you both love), or one of the list's own labels.
 const ALL = 'all';
@@ -26,6 +27,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
   const [items, setItems] = useState<ItemView[]>([]);
   const me = useMeResult();
   const myRole = me?.role ?? null;
+  const isNew = useIsNew(list ? `list:${list.id}` : null);
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -253,6 +255,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
                     key={item.id}
                     list={list}
                     item={item}
+                    isNew={isNew(item)}
                     myRole={myRole}
                     extras
                     onDeleted={handleDeleted}

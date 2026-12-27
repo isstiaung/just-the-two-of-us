@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import type { Role } from './auth';
+import type { News } from './news';
 
-export type { Role };
+export type { Role, News };
 
 // A list pinned to the menu.
 export type NavList = { id: string; title: string; emoji: string | null };
 
-type Me = { role: Role; lists: NavList[] };
+type Me = { role: Role; lists: NavList[]; news: News };
+
+const NO_NEWS: News = { noticing: 0, jukebox: 0, dates: 0, lists: [] };
 
 // One request to /api/me per page load, shared by every hook and component.
 // A failed answer is not kept, so the next thing that asks tries again.
@@ -16,7 +19,11 @@ let mePromise: Promise<Me | null> | null = null;
 function loadMe(): Promise<Me | null> {
   mePromise ??= fetch('/api/me')
     .then((r) => (r.ok ? r.json() : null))
-    .then((d) => (d?.role ? { role: d.role, lists: Array.isArray(d.lists) ? d.lists : [] } : null))
+    .then((d) =>
+      d?.role
+        ? { role: d.role, lists: Array.isArray(d.lists) ? d.lists : [], news: { ...NO_NEWS, ...(d.news ?? {}) } }
+        : null
+    )
     .catch(() => null)
     .then((me) => {
       if (!me) mePromise = null;
@@ -38,6 +45,12 @@ export function useMeResult(): Me | null | undefined {
 // Who is looking? Resolves from the session cookie via /api/me.
 export function useMe(): Role | null {
   return useMeResult()?.role ?? null;
+}
+
+// What the other person has added since you last looked at each section.
+// Nothing until the answer is in: a dot never shows on a guess.
+export function useNews(): News {
+  return useMeResult()?.news ?? NO_NEWS;
 }
 
 // The lists pinned to the menu. The last answer is remembered in the browser
