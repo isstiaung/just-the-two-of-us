@@ -37,7 +37,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FFF8F0',
+  // The colour of the browser's own bars: the page background, light or dark
+  // (--c-cream-100 in globals.css).
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FFF8F0' },
+    { media: '(prefers-color-scheme: dark)', color: '#1B1714' },
+  ],
   width: 'device-width',
   initialScale: 1,
   // Lets the cream background run under the iPhone notch / home indicator when

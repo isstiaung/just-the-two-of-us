@@ -42,6 +42,7 @@ The people and places in these pictures are made up.
   rest alone.
 - **On your phone's home screen.** Add it from the browser and it opens full
   screen, like an app.
+- **Light or dark.** It follows your device.
 
 It has no analytics, no notifications and no third-party sign-in. Photos and
 voice notes are only served to someone who is signed in.
